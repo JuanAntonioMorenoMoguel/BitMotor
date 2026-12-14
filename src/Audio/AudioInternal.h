@@ -52,7 +52,8 @@ std::unique_ptr<MusicSource> MakeFileSource(std::vector<std::uint8_t> bytes, boo
 // (from Loop after the first) before it ends; -1 forever (with `loop`).
 std::unique_ptr<MusicSource> MakeSongSource(const Song& song, bool loop, int order = 0, int row = 0, int passes = -1);
 // One note of an instrument, played until it is released and has faded (Music::PlayNote).
-std::unique_ptr<MusicSource> MakeNoteSource(const Instrument& instrument, float note, float volume);
+std::unique_ptr<MusicSource> MakeNoteSource(const Instrument& instrument, float note, float volume,
+                                            const Song* song = nullptr);
 std::unique_ptr<MusicSource> MakeProceduralSource(MusicFunction function, double bpm);
 
 // Adds what is playing to `out` (stereo, interleaved, starting at 0). Called by the device, or by

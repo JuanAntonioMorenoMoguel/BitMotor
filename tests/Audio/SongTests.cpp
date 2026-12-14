@@ -200,7 +200,7 @@ TEST(NoteEntriesAreReadAndWritten) {
     CHECK(!NoteEntry::Parse("C4:-1"));
     CHECK_EQ(NoteEntry::Parse("Bb2")->ToString(), std::string("A#2"));
     CHECK_EQ(NoteEntry{}.ToString(), std::string(""));
-    CHECK_EQ((NoteEntry{NoteEntry::Kind::Off}).ToString(), std::string("off"));
+    CHECK_EQ((NoteEntry{.Type = NoteEntry::Kind::Off}).ToString(), std::string("off"));
     CHECK_EQ(NoteName(60), std::string("C4"));
     CHECK_EQ(NoteName(61), std::string("C#4"));
     CHECK_EQ(NoteName(0), std::string("C-1"));
