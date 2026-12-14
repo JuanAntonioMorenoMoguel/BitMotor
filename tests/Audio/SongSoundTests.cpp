@@ -316,6 +316,13 @@ TEST(SamplesPlayAtTheirPitch) {
     CHECK(Peak(out, 12000 + 100, 3 * Row) < 1e-6f);
     loaded->Instruments["lead"].SampleLoop = true;
     CHECK(Peak(loaded->Render(), 12000 + 100, 3 * Row) > 0.4f);
+    // A single note of it (an editor trying the instrument) plays the song's file.
+    std::vector<float> note(2 * 4800, 0.0f);
+    Detail::MakeNoteSource(loaded->Instruments["lead"], 69, 1, &*loaded)->Render(note.data(), 4800);
+    CHECK(std::abs(Rises(note, 100, 4800) - 43) <= 2);
+    std::fill(note.begin(), note.end(), 0.0f);
+    Detail::MakeNoteSource(loaded->Instruments["lead"], 69, 1)->Render(note.data(), 4800);
+    CHECK_EQ(Peak(note, 0, 4800), 0.0f);
     // Without its file it is silent (and the song still loads).
     Song missing = OneTrack(tone, {"A4", "off"});
     CHECK_EQ(Peak(missing.Render(), 0, Row), 0.0f);

@@ -552,8 +552,8 @@ float Level(int channel) {
     return m.Current.Source->Level(channel);
 }
 
-int PlayNote(const Instrument& instrument, float note, float volume) {
-    auto source = Detail::MakeNoteSource(instrument, note, volume);
+int PlayNote(const Instrument& instrument, float note, float volume, const Song* song) {
+    auto source = Detail::MakeNoteSource(instrument, note, volume, song);
     Detail::Mixer& m = Detail::Mix();
     std::lock_guard lock(m.Lock);
     // A free voice, or the oldest.

@@ -270,8 +270,9 @@ bool Muted(int channel);
 float Level(int channel);
 // Plays one note of an instrument at once, over the music and on its bus: to try instruments, or to play them
 // from the keyboard. Up to 16 at a time (a new one takes over the oldest). Returns an id for ReleaseNote,
-// which starts its Release; ReleaseNotes releases all of them.
-int PlayNote(const Instrument& instrument, float note, float volume = 1);
+// which starts its Release; ReleaseNotes releases all of them. A "sample" instrument plays its file from
+// `song`'s Samples (without a song it is silent). Notes have no reverb or delay.
+int PlayNote(const Instrument& instrument, float note, float volume = 1, const Song* song = nullptr);
 void ReleaseNote(int id);
 void ReleaseNotes();
 

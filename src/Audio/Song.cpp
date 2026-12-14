@@ -796,9 +796,9 @@ std::unique_ptr<MusicSource> MakeSongSource(const Song& song, bool loop, int ord
     return Compile(song, loop, order, row, passes);
 }
 
-std::unique_ptr<MusicSource> MakeNoteSource(const Instrument& instrument, float note, float volume) {
+std::unique_ptr<MusicSource> MakeNoteSource(const Instrument& instrument, float note, float volume, const Song* song) {
     auto source = std::make_unique<NoteSource>();
-    source->Instrument = CompileInstrument(instrument);
+    source->Instrument = CompileInstrument(instrument, song);
     source->Voice.Noise.State = 0x9E3779B9u;
     Event event{.Type = Event::Kind::On, .Note = note};
     source->Voice.Start(&source->Instrument, event, std::max(0.0f, volume));

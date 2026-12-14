@@ -257,4 +257,4 @@ sintetizador (`include/BitMotor/Audio/Music.h`):
 | `Music::Position()` | La posición de `Order` y la fila que suenan (`Order` -1 si no suena una canción) |
 | `Music::Mute(canal, sí/no)`, `Music::Muted(canal)` | Silenciar un canal (0..63) sin pararlo; sigue silenciado en las canciones siguientes |
 | `Music::Level(canal)` | El pico de un canal en los últimos milisegundos: vúmetros |
-| `Music::PlayNote(instrumento, nota, volumen)`, `ReleaseNote(id)`, `ReleaseNotes()` | Tocar notas sueltas de un instrumento (hasta 16) encima de la música: probar instrumentos, tocar con el teclado. Sin reverb ni eco, y un instrumento `"sample"` suena callado |
+| `Music::PlayNote(instrumento, nota, volumen, canción)`, `ReleaseNote(id)`, `ReleaseNotes()` | Tocar notas sueltas de un instrumento (hasta 16) encima de la música: probar instrumentos, tocar con el teclado. Sin reverb ni eco; un instrumento `"sample"` toma su fichero de `Samples` de la canción (sin canción suena callado) |
