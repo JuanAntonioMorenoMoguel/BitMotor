@@ -1,0 +1,20 @@
+[package]
+name = "bitmotor-core"
+description = "BitMotor: Math, Colors, Core (loop, input, scenes, services, events, tasks, data) and Render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["render"]
+# Window, GPU and everything that draws. Without it the core is headless: scenes, tasks, data, events,
+# settings and input state still work (tools, servers, tests).
+render = []
+# 3D models (.bitmodel, glTF, OBJ) and their renderer.
+3d = ["render"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+dirs = "6"
