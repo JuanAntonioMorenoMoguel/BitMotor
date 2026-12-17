@@ -1,5 +1,9 @@
 #pragma once
 #include "BitMotor/Render/Model.h"
+#include "BitMotor/Render/ModelFile.h"
+
+#include <filesystem>
+#include <string_view>
 
 #include <map>
 #include <memory>
@@ -78,10 +82,24 @@ struct ModelDraw {
     Color Tint;
 };
 
+// A ModelFile ready to draw (ModelFile.cpp): names resolved (what points nowhere is warned about and left
+// out), rotations normalised and the textures loaded. Not `full`: only the nodes, animations and sockets, and
+// quiet (for poses).
+std::shared_ptr<ModelData> BuildModel(const ModelFile& file, const std::filesystem::path& folder, std::string_view name,
+                                      bool full);
+// A number as .bitmodel files write it: at most 6 decimals, no trailing zeros, never "-0".
+std::string ModelNumber(float value);
+// Where every node is at `seconds` into `animation` (Model.cpp).
+std::vector<Mat4> ComputePose(const ModelData& data, std::string_view animation, float seconds);
+
 std::vector<ModelDraw>& ModelQueue();
 std::vector<PointLight3D>& PointLightQueue();
 // The start of a frame (and Screen::Clear): nothing queued.
 void ResetModels();
+// The frame's Line3D and Point3D as camera-facing quads for `camera` (nullptr when there are none).
+std::shared_ptr<MeshData> OverlayMesh(const Camera3D& camera);
+// Queues them as one unlit model (before the models go to the GPU).
+void QueueOverlay();
 
 // The GPU side (Renderer3D.cpp). Start and Stop follow the renderer's device.
 bool StartModels();
