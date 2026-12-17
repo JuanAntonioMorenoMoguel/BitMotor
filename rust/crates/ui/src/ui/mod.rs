@@ -14,6 +14,7 @@
 //! Everything goes to the Hud layer, in logical pixels. The UI reads input per frame, so it also works when
 //! no update runs (time::set_scale(0) in a pause menu). The loop runs it through `ui::Module` (added by
 //! `bitmotor_ui::install`).
+pub mod jfx;
 mod shapes;
 
 pub use shapes::{circle, circle_outline, line, polygon, rect, rect_outline, scan_polygon, triangle, Span};
@@ -774,6 +775,7 @@ pub mod detail {
     /// Back to the defaults: theme, navigation controls, focus (tests).
     pub fn reset_ui() {
         st(|u| *u = UiState::default());
+        jfx::reset();
     }
 
     /// Takes the next focus number, as ui::button does (a disabled widget only swallows the click).

@@ -1,7 +1,8 @@
 //! Ported from tests/UI/UITests.cpp.
 use bitmotor_core::colors::{self, Color};
 use bitmotor_core::input::{self, detail as keys, Key, MouseButton};
-use bitmotor_core::math::{Rect, Vec2, PI};
+use bitmotor_core::math::{Rect, Vec2};
+use std::f32::consts::PI;
 use bitmotor_core::render::sprite::detail as sprites;
 use bitmotor_core::render::{Filter, Layer, Region, Texture};
 use bitmotor_core::time;
