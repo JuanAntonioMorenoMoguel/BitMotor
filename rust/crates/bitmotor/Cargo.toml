@@ -27,3 +27,6 @@ bitmotor-platform = { workspace = true, optional = true, features = ["game"] }
 
 [lib]
 doctest = false
+
+[dev-dependencies]
+serde.workspace = true

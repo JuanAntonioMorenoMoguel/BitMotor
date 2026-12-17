@@ -218,6 +218,7 @@ dependencies = [
  "bitmotor-core",
  "bitmotor-platform",
  "bitmotor-ui",
+ "serde",
 ]
 
 [[package]]
