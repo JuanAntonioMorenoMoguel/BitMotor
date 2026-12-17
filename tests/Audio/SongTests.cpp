@@ -112,7 +112,7 @@ TEST(SongsPlayTheirNotes) {
 TEST(SongsLoopAndEnd) {
     std::optional<Song> song = Song::Parse(Simple);
     if (!song) return;
-    std::vector<float> block(2 * 48000);
+    std::vector<float> block(2 * (48000 + 100)); // room for the longest Render below
     auto once = Detail::MakeSongSource(*song, true); // the song's Loop is -1: it ends anyway
     CHECK(!once->Render(block.data(), 48000 + 100));
     song->Loop = 1;

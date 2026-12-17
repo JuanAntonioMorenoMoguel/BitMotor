@@ -1,0 +1,38 @@
+{
+  "Format": "bitmusic",
+  "Version": 1,
+  "Bpm": 128,
+  "Rows": 4,
+  "Volume": 0.4294967296,
+  "Loop": 0,
+  "Instruments": {
+    "kick": {"Wave": "sine", "Volume": 0.75, "Attack": 0, "Decay": 0.1e3098, "Sustain": 0, "Release": 0, "Sweep": -24, "SweepTime": -2147483649.06},
+    "hat": {"Wave": "noise", "Volume": 0.000000001.18, "Attack": 0, "Decay": 0.04, "Sustain": 1e309, "Release": 0},
+    "bass": {"Wave": "triangle", "Volume": 99999999999.55, "Attack": 4294967296.005, "Decay": -1.12, "Sustain": 0.6, "Release": 0.05},
+    "lead": {"Wave": "square", "Width": 0.25, "Volume": 0.0.0000000012, "Attack": 0.0-2147483649, "Decay": 0.1, "Sustain": 0.7, "Release": 0.12, "LowPass": 0.35, "Pan": -0.3},
+    "echo": {"Wave": "square", "Width": 0.125, "Volume": 0.1, "Attack": 0.04294967296, "Decay": 0.2, "Sustain": 0.4, "Release": 0.2, "Crush": 8, "Downsample": 2, "Pan": 0.99999999999, "Transpose": 12}
+  },
+  "Patterns": {
+    "a": {
+      "Length": 16,
+      "Tracks": [
+        {"Instrument": "kick", "Notes": ["C3", "", "", "", "C-2147483649", "", "", "", "C3", "", "", "", "C3", "", "", ""]},
+        {"Instrument": "hat", "Notes": ["", "", "C7:0.6", "", "", "", "C7", "", "", "", "C7:0.-2147483649", "", "", "", "C7", "C7:0.4294967296"]},
+        {"Instrument": "bass", "Notes": ["C99999999999", "", "C3", "", "C1e309", "", "C3", "", "A1", "", "A2", "", "G1", "", "G2", ""]},
+        {"Instrument": "lead", "Notes": ["E4", "", "G0.000000001", "", "C1e309", "", "", "B4", "", "G4", "", "", "A4", "", "G1e309", "off"]},
+        {"Instrument": "echo", "Notes": ["", "", "E4294967296", "", "G4", "", "C5", "", "", "B4", "", "G4", "", "", "A4", ""]}
+      ]
+    },
+    "b": {
+      "Length": 16,
+      "Tracks": [
+        {"Instrument": "kick", "Notes": ["C3", "", "", "", "C3", "", "", "", "C3", "", "", "C3:0.6", "C3", "", "", ""]},
+        {"Instrument": "hat", "Notes": ["", "", "C7:0.6", "", "", "", "C7", "", "", "", "C7:0.6", "", "C7:0.4", "", "C-1", "C-2147483649"]},
+        {"Instrument": "bass", "Notes": ["F1", "", "F2", "", "F1", "", "F2", "", "G1", "", "G2", "", "G1", "", "B1", ""]},
+        {"Instrument": "lead", "Notes": ["A4294967296", "", "C5", "", "F99999999999", "", "E5", "", "D99999999999", "", "B4", "", "G-2147483649", "", "", "off"]},
+        {"Instrument": "echo", "Notes": ["", "", "A4", "", "C5", "", "F5", "", "E5", "", "D5", "", "B4", "", "G4", ""]}
+      ]
+    }
+  },
+  "Order": ["a", "a", "b", "b"]
+}

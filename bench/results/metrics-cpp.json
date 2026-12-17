@@ -1,0 +1,61 @@
+{
+  "language": "cpp",
+  "lines": {
+    "Render": 7702,
+    "Math": 736,
+    "Platform": 233,
+    "UI": 2981,
+    "Core": 3916,
+    "Audio": 1898,
+    "Text": 1386,
+    "Colors": 112
+  },
+  "links": {
+    "Render": [
+      "Colors",
+      "Core",
+      "Math"
+    ],
+    "Platform": [
+      "Core"
+    ],
+    "UI": [
+      "Colors",
+      "Core",
+      "Math",
+      "Render",
+      "Text"
+    ],
+    "Core": [
+      "Audio",
+      "Colors",
+      "Math",
+      "Platform",
+      "Render",
+      "Text",
+      "UI"
+    ],
+    "Audio": [
+      "Core"
+    ],
+    "Text": [
+      "Colors",
+      "Core",
+      "Math",
+      "Render"
+    ],
+    "Colors": [
+      "Core"
+    ]
+  },
+  "external": [
+    "imgui",
+    "miniaudio",
+    "nlohmann-json",
+    "sdl3",
+    "stb",
+    "stb_vorbis (stb)",
+    "glslc (Vulkan SDK)"
+  ],
+  "test_lines": 6663
+}
