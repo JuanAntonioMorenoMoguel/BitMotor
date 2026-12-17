@@ -3,6 +3,8 @@
 
 pub mod colors;
 pub mod math;
+#[cfg(feature = "render")]
+pub mod render;
 #[path = "core/mod.rs"]
 mod core_modules;
 
