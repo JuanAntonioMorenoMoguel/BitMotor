@@ -30,3 +30,8 @@ doctest = false
 
 [dev-dependencies]
 serde.workspace = true
+bytemuck = { version = "1", features = ["derive"] }
+
+[[example]]
+name = "12_3d"
+required-features = ["3d"]

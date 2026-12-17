@@ -1,21 +1,25 @@
-//! 10_CustomRenderer in Rust: 600 circles in a storage buffer, one instanced draw, HDR trails in a PingPong,
-//! a compute pass that makes them pulse, a composite onto the screen and BitMotor's sprites on top (draw_2d).
-//! Hold the mouse to pull the circles. Esc quits.
-use bitmotor_core::math::{vec2, Random, Vec2, Vec4};
-use bitmotor_core::render::gpu::*;
-use bitmotor_core::render::{sprite, Filter, Layer, Sprite2D, Texture};
-use bitmotor_core::services::Service;
-use bitmotor_core::*;
+//! 10_CustomRenderer: a game that draws its own way, on the GPU, with its own shaders (shaders/trails.wgsl).
+//! - 600 circles bounce around. They live in a storage buffer and are drawn in one instanced draw: the
+//!   vertex shader builds each quad from the vertex index, the fragment shader cuts the circle by its distance.
+//! - They leave trails: two HDR targets that swap every frame (PingPong). Each frame starts with last frame,
+//!   a little darker (its own uniform), and adds the circles on top.
+//! - The composite brings the HDR trails onto the screen with a tone curve; its exposure is a global
+//!   (set_global) that every shader can read. BitMotor's 2D text is drawn on top with Frame::draw_2d.
+//! - Hold the mouse to pull the circles. Esc quits.
+use bitmotor::math::{Random, Vec2, Vec4};
+use bitmotor::render::gpu::*;
+use bitmotor::render::Filter;
+use bitmotor::services::Service;
+use bitmotor::*;
 
 const SHADERS: &str = include_str!("shaders/trails.wgsl");
-const PULSE: &str = include_str!("shaders/pulse.wgsl");
 
 #[repr(C)]
 #[derive(Clone, Copy, Default, bytemuck::Pod, bytemuck::Zeroable)]
 struct Bubble {
     position: [f32; 2],
     radius: f32,
-    base: f32,
+    unused: f32,
     tint: [f32; 4],
 }
 
@@ -24,7 +28,6 @@ struct TrailsRenderer {
     circles: Pipeline,
     fade: Pipeline,
     composite: Pipeline,
-    pulse: ComputePipeline,
     buffer: Buffer,
     trails: PingPong,
     count: u32,
@@ -60,15 +63,10 @@ impl CustomRenderer for TrailsRenderer {
             blending: Blend::None,
             ..Default::default()
         });
-        self.pulse = ComputePipeline::new(&Shader::from_wgsl(PULSE, ShaderStage::Compute, "pulse.wgsl"));
     }
 
     fn render(&mut self, frame: &mut Frame) {
-        frame.begin_compute(&[&self.buffer], &[]);
-        frame.bind_compute(&self.pulse);
-        frame.dispatch(self.count.div_ceil(64), 1, 1);
-        frame.end();
-
+        // Last frame's trails, darker, then the circles added on top.
         frame.begin(self.trails.current(), Some(colors::BLACK));
         frame.bind_target(0, self.trails.previous());
         frame.push_value(1, &[self.keep, 0.0, 0.0, 0.0]);
@@ -78,6 +76,7 @@ impl CustomRenderer for TrailsRenderer {
         frame.draw(6, self.count, 0, 0);
         frame.end();
 
+        // Onto the screen, and BitMotor's text over it.
         let screen = frame.screen();
         frame.begin(&screen, None);
         frame.bind_target(0, self.trails.current());
@@ -92,23 +91,19 @@ struct Example {
     circles: Vec<Bubble>,
     velocities: Vec<Vec2>,
     random: Random,
-    dot: Texture,
 }
 
 impl Game for Example {
     fn start(&mut self) {
         let size = screen::size();
         for _ in 0..600 {
-            let tint = Color::hex(0x30E0FF).lerp(Color::hex(0xFF40C0), self.random.unit());
+            let position = [self.random.range(0.0, size.x), self.random.range(0.0, size.y)];
             let radius = self.random.range(2.0, 5.0);
-            self.circles.push(Bubble {
-                position: [self.random.range(0.0, size.x), self.random.range(0.0, size.y)],
-                radius,
-                base: radius,
-                tint: [tint.r, tint.g, tint.b, 0.5],
-            });
-            let d = self.random.direction() * self.random.range(30.0, 120.0);
-            self.velocities.push(d);
+            let tint = Color::hex(0x30E0FF).lerp(Color::hex(0xFF40C0), self.random.unit()); // cyan to pink
+            self.circles.push(Bubble { position, radius, unused: 0.0, tint: [tint.r, tint.g, tint.b, 0.5] });
+            // In the same order as the C++ example (GCC evaluates operator* from the right).
+            let speed = self.random.range(30.0, 120.0);
+            self.velocities.push(self.random.direction() * speed);
         }
     }
 
@@ -144,18 +139,16 @@ impl Game for Example {
         r.buffer.upload_slice(&self.circles, 0);
         r.count = self.circles.len() as u32;
         set_global(0, Vec4::new(1.5, 0.0, 0.0, 0.0));
-        let scale = screen::pixel_size().x / screen::size().x.max(1.0);
-        set_global(1, Vec4::new(scale, 0.0, 0.0, 0.0));
-        // A sprite drawn by BitMotor, on top of the custom frame.
-        sprite::draw(&Sprite2D { region: self.dot.full(vec2(4.0, 4.0)), position: vec2(16.0, 16.0), scale: Vec2::splat(2.0), layer: Layer::Hud, color: colors::AMBER, ..Default::default() });
+        // Text drawn by BitMotor, on top of the custom frame.
+        let line = format!("{} circles, one draw. Hold the mouse to pull.", self.circles.len());
+        text::draw(&line, math::vec2(8.0, 8.0), &TextStyle { shadow: colors::BLACK, ..Default::default() });
     }
 }
 
 fn main() {
-    let dot = Texture::from_pixels(8, 8, vec![255; 256], Filter::Nearest);
-    let game = Example { circles: Vec::new(), velocities: Vec::new(), random: Random::new(7), dot };
+    let game = Example { circles: Vec::new(), velocities: Vec::new(), random: Random::new(7) };
     std::process::exit(run_with_renderer(
-        Config { title: "BitMotor - 10 CustomRenderer".into(), width: 640, height: 360, ..Default::default() },
+        Config { title: "BitMotor - 10 CustomRenderer".into(), width: 640, height: 360, integer_scaling: false, ..Default::default() },
         game,
         TrailsRenderer::default(),
     ));

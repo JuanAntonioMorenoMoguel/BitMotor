@@ -30,6 +30,3 @@ arboard = { version = "3", optional = true, default-features = false }
 # The examples in the doc comments are sketches, not tests.
 doctest = false
 
-[[example]]
-name = "three_d"
-required-features = ["3d"]

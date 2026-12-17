@@ -1,10 +1,10 @@
-//! 12_3D in Rust (without text yet): a robot from a .bitmodel walks in a circle on a floor of meshes made in
+//! 12_3D: a robot from a .bitmodel walks in a circle on a floor of meshes made in
 //! code, lit by the sun, the ambient and three coloured point lights, with linear colour and bloom.
 //! Left/Right orbit the camera, Up/Down zoom. Space: banded lighting. W: the robot waves. Esc quits.
-use bitmotor_core::math::{Mat4, Quat, Vec2, Vec3, PI};
-use bitmotor_core::render::lighting;
-use bitmotor_core::render::model::{self, lighting3d, Camera3D, Material, Mesh, Model, Model3D, PointLight3D};
-use bitmotor_core::*;
+use bitmotor::math::{Mat4, Quat, Vec2, Vec3, PI};
+use bitmotor::render::lighting;
+use bitmotor::render::model::{self, lighting3d, Camera3D, Material, Mesh, Model, Model3D, PointLight3D};
+use bitmotor::*;
 
 struct ThreeD {
     robot: Model,
@@ -17,6 +17,7 @@ struct ThreeD {
     angle: f32,
     distance: f32,
     waving: bool,
+    step_flash: f32,
 }
 
 fn tinted(mesh: Mesh, tint: Color) -> Model {
@@ -25,8 +26,7 @@ fn tinted(mesh: Mesh, tint: Color) -> Model {
 
 impl Game for ThreeD {
     fn start(&mut self) {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/12_3D/Assets/robot.bitmodel");
-        self.robot = Model::load(path);
+        self.robot = Model::load("12_3D/Assets/robot.bitmodel");
         self.floor = tinted(Mesh::plane(Vec2::new(18.0, 18.0)), Color::hex(0x5A6070));
         self.pillar = tinted(Mesh::cylinder(0.35, 2.4, 12), Color::hex(0xC8B89A));
         self.ball = tinted(Mesh::sphere(0.5, 20), Color::hex(0xE05A4A));
@@ -61,7 +61,12 @@ impl Game for ThreeD {
         if key_pressed(Key::W) {
             self.waving = !self.waving;
         }
+        let before = self.time;
         self.time += dt;
+        if !self.waving && self.robot.animation("walk").fired("step", before, self.time) {
+            self.step_flash = 0.15;
+        }
+        self.step_flash = (self.step_flash - dt).max(0.0);
     }
 
     fn draw(&mut self) {
@@ -94,6 +99,16 @@ impl Game for ThreeD {
             model::draw_light(PointLight3D { position: p, radius: 6.0, color: tint, intensity: 1.6 });
             model::draw(&Model3D { source: self.lamp.clone(), position: p, tint, ..Default::default() });
         }
+
+        let help = format!(
+            "Arrows: camera  Space: bands ({})  W: {}",
+            if lighting::stepped() { "on" } else { "off" },
+            if self.waving { "walk" } else { "wave" }
+        );
+        text::draw(&help, math::vec2(8.0, 8.0), &TextStyle { shadow: colors::BLACK, ..Default::default() });
+        if self.step_flash > 0.0 {
+            ui::circle(math::vec2(screen::width() - 16.0, 16.0), 5.0, colors::AMBER, render::Layer::Hud, 0.0);
+        }
     }
 }
 
@@ -109,7 +124,9 @@ fn main() {
         angle: 0.6,
         distance: 9.0,
         waving: false,
+        step_flash: 0.0,
     };
+    set_source_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples"));
     let config = Config { title: "BitMotor - 12 3D".into(), width: 640, height: 360, integer_scaling: false, linear_color: true, tick_rate: 0, ..Default::default() };
     std::process::exit(run(config, game));
 }

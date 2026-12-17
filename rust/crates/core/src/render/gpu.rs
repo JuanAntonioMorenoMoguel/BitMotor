@@ -111,7 +111,7 @@ pub struct Globals {
     pub delta: f32,
     pub real_time: f32,
     pub frame: f32,
-    /// The screen in pixels, and 1 / its size.
+    /// The game's screen (screen::size, logical pixels), and 1 / its size.
     pub width: f32,
     pub height: f32,
     pub pixel_width: f32,
@@ -145,17 +145,21 @@ pub fn current_globals() -> Globals {
     GLOBALS.with(Cell::get)
 }
 
-fn update_globals(width: u32, height: u32) -> Globals {
+fn update_globals() -> Globals {
+    // The game's screen (screen::size: logical pixels), as input::mouse and the sprites use, whatever the
+    // window's real size: shaders place things in the same units as the game.
+    let screen = crate::screen::size();
+    let (width, height) = (screen.x.max(1.0), screen.y.max(1.0));
     let mouse = crate::input::mouse();
     let g = Globals {
         time: crate::time::total() as f32,
         delta: crate::time::delta(),
         real_time: crate::time::real_total() as f32,
         frame: crate::time::frame() as f32,
-        width: width as f32,
-        height: height as f32,
-        pixel_width: 1.0 / width.max(1) as f32,
-        pixel_height: 1.0 / height.max(1) as f32,
+        width,
+        height,
+        pixel_width: 1.0 / width,
+        pixel_height: 1.0 / height,
         mouse_x: mouse.x,
         mouse_y: mouse.y,
         unused0: 0.0,
@@ -1163,7 +1167,7 @@ pub(crate) fn render_custom(
     if LAST_SIZE.with(|s| s.replace((w, h))) != (w, h) {
         custom.borrow_mut().resize(w, h);
     }
-    let globals = update_globals(w, h);
+    let globals = update_globals();
     let globals_offset = push_uniform(bytemuck::bytes_of(&globals)).unwrap_or(0);
     let zero = push_uniform(&[]).unwrap_or(0);
     flush_uploads(encoder);

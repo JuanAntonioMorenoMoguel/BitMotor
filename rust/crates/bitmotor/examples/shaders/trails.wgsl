@@ -1,4 +1,4 @@
-// 10_CustomRenderer in WGSL: circles from a storage buffer, trails that fade, a composite onto the screen.
+// 10_CustomRenderer: circles from a storage buffer, trails that fade, a composite onto the screen.
 struct Globals {
     clock: vec4<f32>,      // time::total, delta, real seconds, frame
     screen: vec4<f32>,     // width, height, 1 / width, 1 / height
@@ -20,8 +20,7 @@ struct CircleOut {
     var corners = array<vec2<f32>, 6>(vec2(-1.0, -1.0), vec2(1.0, -1.0), vec2(1.0, 1.0), vec2(-1.0, -1.0), vec2(1.0, 1.0), vec2(-1.0, 1.0));
     let c = circles[i];
     let local = corners[v];
-    // Circles are in logical pixels (the game's 640x360); the screen may have more.
-    let pixel = (c.position + local * (c.radius + 1.0)) * globals.values[1].x;
+    let pixel = c.position + local * (c.radius + 1.0); // the game's pixels, as globals.screen
     var o: CircleOut;
     o.position = vec4<f32>(pixel.x * globals.screen.z * 2.0 - 1.0, 1.0 - pixel.y * globals.screen.w * 2.0, 0.0, 1.0);
     o.local = local * (c.radius + 1.0) / c.radius;
