@@ -1,0 +1,8 @@
+{
+  "language": "cpp",
+  "machine": "sandbox, 4 cores, Ubuntu 24.04, GCC 13.3, Release, Ninja",
+  "clean_library_build_s": 54,
+  "incremental_build_s": 4,
+  "library_bytes": 11485020,
+  "example_exe_bytes": 4200000
+}

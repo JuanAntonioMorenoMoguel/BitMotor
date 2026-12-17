@@ -1,0 +1,9 @@
+{
+  "Format": "bitmusic",
+  "Version": 1,
+  "Bpm": 128,
+  "Rows": 4,
+  "Volume": 0.6,
+  "Loop": 0,
+  "Instruments": {
+    "kick": {"Wave": "sine", "Volume": 0.75, "Attack": 0, "Decay": 0.18, "Sustain": 0, "Release": 0, "Sweep": -24,

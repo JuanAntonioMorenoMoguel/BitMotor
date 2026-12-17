@@ -1,0 +1,205 @@
+{
+  "language": "cpp",
+  "seconds": 60,
+  "targets": {
+    "data": {
+      "corpus_files": 52,
+      "corpus_failures": [
+        {
+          "file": "039",
+          "error": "==10436== ERROR: libFuzzer: deadly signal"
+        },
+        {
+          "file": "047",
+          "error": "==10467== ERROR: libFuzzer: deadly signal"
+        },
+        {
+          "file": "050",
+          "error": "==10478== ERROR: libFuzzer: deadly signal"
+        },
+        {
+          "file": "051",
+          "error": "==10481== ERROR: libFuzzer: deadly signal"
+        }
+      ],
+      "fuzz": {
+        "ok": false,
+        "runs": 42,
+        "error": "==10484== ERROR: libFuzzer: deadly signal"
+      }
+    },
+    "song": {
+      "corpus_files": 27,
+      "corpus_failures": [
+        {
+          "file": "002",
+          "error": "==10512== ERROR: libFuzzer: deadly signal"
+        },
+        {
+          "file": "014",
+          "error": "==10558== ERROR: libFuzzer: deadly signal"
+        },
+        {
+          "file": "026",
+          "error": "==10605== ERROR: libFuzzer: deadly signal"
+        }
+      ],
+      "fuzz": {
+        "ok": false,
+        "runs": 35,
+        "error": "==10608== ERROR: libFuzzer: deadly signal"
+      }
+    },
+    "notes": {
+      "corpus_files": 151,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 3929530,
+        "error": ""
+      }
+    },
+    "model": {
+      "corpus_files": 26,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 89490,
+        "error": ""
+      }
+    },
+    "sprite": {
+      "corpus_files": 27,
+      "corpus_failures": [
+        {
+          "file": "008",
+          "error": "==11334== ERROR: libFuzzer: deadly signal"
+        },
+        {
+          "file": "017",
+          "error": "==11368== ERROR: libFuzzer: deadly signal"
+        },
+        {
+          "file": "026",
+          "error": "==11404== ERROR: libFuzzer: deadly signal"
+        }
+      ],
+      "fuzz": {
+        "ok": false,
+        "runs": 36,
+        "error": "==11407== ERROR: libFuzzer: deadly signal"
+      }
+    },
+    "gltf": {
+      "corpus_files": 27,
+      "corpus_failures": [
+        {
+          "file": "026",
+          "error": "==11521== ERROR: libFuzzer: deadly signal"
+        }
+      ],
+      "fuzz": {
+        "ok": false,
+        "runs": 9,
+        "error": "==11524== ERROR: libFuzzer: deadly signal"
+      }
+    },
+    "obj": {
+      "corpus_files": 26,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 57402,
+        "error": ""
+      }
+    },
+    "audio": {
+      "corpus_files": 52,
+      "corpus_failures": [
+        {
+          "file": "021",
+          "error": "==11751==ERROR: LeakSanitizer: detected memory leaks"
+        },
+        {
+          "file": "051",
+          "error": "==11842==ERROR: LeakSanitizer: detected memory leaks"
+        }
+      ],
+      "fuzz": {
+        "ok": false,
+        "runs": 15,
+        "error": "==11846==ERROR: LeakSanitizer: detected memory leaks"
+      }
+    },
+    "image": {
+      "corpus_files": 27,
+      "corpus_failures": [
+        {
+          "file": "026",
+          "error": "/usr/include/stb/stb_image.h:1681:14: runtime error: null pointer passed as argument 1, which is declared to never be null"
+        }
+      ],
+      "fuzz": {
+        "ok": false,
+        "runs": 5,
+        "error": "/usr/include/stb/stb_image.h:1681:14: runtime error: null pointer passed as argument 1, which is declared to never be null"
+      }
+    },
+    "font": {
+      "corpus_files": 27,
+      "corpus_failures": [
+        {
+          "file": "004",
+          "error": "==11946==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x52f000028a00 at pc 0x55c41b353958 bp 0x7ffe226b8090 sp 0x7ffe226b8088"
+        },
+        {
+          "file": "008",
+          "error": "==11958==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x53400003d5bc at pc 0x5654ad7dfc50 bp 0x7ffc841b5ff0 sp 0x7ffc841b5fe8"
+        },
+        {
+          "file": "009",
+          "error": "==11961==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x532000032e00 at pc 0x562a00d60958 bp 0x7ffc86112c90 sp 0x7ffc86112c88"
+        },
+        {
+          "file": "010",
+          "error": "==11964==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x52e000026a00 at pc 0x55e93fcd2958 bp 0x7ffe63fcd3f0 sp 0x7ffe63fcd3e8"
+        },
+        {
+          "file": "011",
+          "error": "==11967==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x52e000026a00 at pc 0x55982e388958 bp 0x7ffca9211ef0 sp 0x7ffca9211ee8"
+        },
+        {
+          "file": "013",
+          "error": "==11973==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x52d000024a00 at pc 0x556a5280b958 bp 0x7fff145f91f0 sp 0x7fff145f91e8"
+        },
+        {
+          "file": "017",
+          "error": "==11985==ERROR: AddressSanitizer: SEGV on unknown address 0x531000042e00 (pc 0x55fde2f2bb8a bp 0x7ffca5571530 sp 0x7ffca55711c0 T0)"
+        },
+        {
+          "file": "020",
+          "error": "==11994==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x52800001e700 at pc 0x55b68c911958 bp 0x7ffcc23e1c70 sp 0x7ffcc23e1c68"
+        },
+        {
+          "file": "026",
+          "error": "==12023==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x52800001e700 at pc 0x55e70a5ed958 bp 0x7ffef4ef2590 sp 0x7ffef4ef2588"
+        }
+      ],
+      "fuzz": {
+        "ok": false,
+        "runs": 2,
+        "error": "==12026==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x52800001e700 at pc 0x55635a918958 bp 0x7fffaaeb2bf0 sp 0x7fffaaeb2be8"
+      }
+    },
+    "text": {
+      "corpus_files": 51,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 3299,
+        "error": ""
+      }
+    }
+  },
+  "artifacts": "/tmp/bitmotor-fuzz-2he43smi"
+}

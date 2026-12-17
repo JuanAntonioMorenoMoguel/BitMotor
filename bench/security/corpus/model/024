@@ -1,0 +1,11 @@
+{
+  "Format": "bitmodel",
+  "Version": 1,
+  "Materials": {
+    "glow": {"Color": [0.3, 1, 0.85, 1], "Emission": 1.5, "Unlit": true},
+    "joint": {"Color": [0.25, 0.28, 0.35, 1]},
+    "metal": {"Color": [0.75, 0.78, 0.85, 1]}
+  },
+  "Meshes": {
+    "antenna": {
+      "Material": "glow",

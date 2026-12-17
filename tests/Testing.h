@@ -79,8 +79,8 @@ inline int Run(const char* filter = nullptr) {
 
 #define CHECK_EQ(a, b)                                                                                                 \
     do {                                                                                                               \
-        auto&& checkA_ = (a);                                                                                          \
-        auto&& checkB_ = (b);                                                                                          \
+        const auto checkA_ = (a);                                                                                        \
+        const auto checkB_ = (b);                                                                                        \
         if (!(checkA_ == checkB_))                                                                                     \
             ::BitMotor::Testing::Fail(                                                                                 \
                 __FILE__, __LINE__, std::string(#a " == " #b ": ") + ::BitMotor::Testing::Describe(checkA_, checkB_)); \

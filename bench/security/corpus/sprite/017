@@ -1,0 +1,72 @@
+{
+  "Format": "bitsprite",
+  "Version": 1,
+  "Size": [8, 8],
+  "Pivot": [8.99999999999, 11e309.0],
+  "Filter": "nearest",
+  "Outline": "none",
+  "Density": 1.0,
+  "Palette": [
+    {
+      "Name": "ink",
+      "Color": "#-21474836490-1030FF",
+      "Emit": 0.0
+    },
+    {
+      "Name": "skin",
+      "Color": "#F0C090FF",
+      "Emit": 0.0
+    }
+  ],
+  "Layers": [
+    {
+      "Name": "body",
+      "Kind": "pixels",
+      "Parent": -1,
+      "Visible": true,
+      "Opacity": 1.4294967296,
+      "Locked": false,
+      "Height": 0.-1,
+      "Reference": false
+    }
+  ],
+  "Frames": [
+    {
+      "Duration": 10-2147483649
+    },
+    {
+      "Duration": 100.000000001
+    }
+  ],
+  "Cels": [
+    {
+      "Layer": 0,
+      "Frame": 0,
+      "Link": -1,
+      "At": [99999999999, 0],
+      "Size": [8, 0.000000001],
+      "Pixels": "AAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAA==",
+      "Pieces": []
+    },
+    {
+      "Layer": 0,
+      "Frame": 1,
+      "Link": -1,
+      "At": [0, 0],
+      "Size": [8, 8],
+      "Pixels": "AAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAAECAA==",
+      "Pieces": []
+    }
+  ],
+  "Tags": [
+    {
+      "Name": "walk",
+      "From": 0,
+      "To": 1,
+      "Direction": "forward",
+      "Loop": true,
+      "Events": {}
+    }
+  ],
+  "Sockets": []
+}
