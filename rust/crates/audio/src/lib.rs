@@ -65,6 +65,10 @@ pub mod detail {
         crate::mixer::mixer().mix(&mut out, frames);
         out
     }
+    /// The same into `out` (stereo, interleaved; it adds to what is there).
+    pub fn mix_into(out: &mut [f32], frames: usize) {
+        crate::mixer::mixer().mix(out, frames);
+    }
     pub fn active_voices() -> usize {
         crate::mixer::mixer().active_voices()
     }

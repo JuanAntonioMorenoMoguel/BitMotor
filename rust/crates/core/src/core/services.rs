@@ -26,7 +26,8 @@ pub trait Service: Any {
 struct Entry {
     key: TypeId,
     object: Option<Rc<RefCell<dyn Service>>>,
-    typed: Option<Rc<dyn Any>>,
+    /// The Rc<RefCell<T>> itself, to hand out without a second downcast.
+    typed: Option<Box<dyn Any>>,
 }
 
 thread_local! {
@@ -40,9 +41,8 @@ fn find_typed<T: Service>() -> Option<Rc<RefCell<T>>> {
     LIST.with(|l| {
         l.borrow()
             .iter()
-            .find(|e| e.key == TypeId::of::<T>() && e.object.is_some())
-            .and_then(|e| e.typed.clone())
-            .and_then(|t| t.downcast::<RefCell<T>>().ok())
+            .find(|e| e.key == TypeId::of::<T>())
+            .and_then(|e| e.typed.as_ref()?.downcast_ref::<Rc<RefCell<T>>>().cloned())
     })
 }
 
@@ -54,7 +54,7 @@ pub fn add<T: Service>(service: T) -> Rc<RefCell<T>> {
     }
     let rc = Rc::new(RefCell::new(service));
     let object: Rc<RefCell<dyn Service>> = rc.clone();
-    LIST.with(|l| l.borrow_mut().push(Entry { key: TypeId::of::<T>(), object: Some(object), typed: Some(rc.clone()) }));
+    LIST.with(|l| l.borrow_mut().push(Entry { key: TypeId::of::<T>(), object: Some(object), typed: Some(Box::new(rc.clone())) }));
     rc.borrow_mut().start();
     rc
 }

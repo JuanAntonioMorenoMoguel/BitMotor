@@ -1,3 +1,5 @@
+// Without the "game" feature nothing starts or stops the device.
+#![cfg_attr(not(feature = "game"), allow(dead_code, unused_imports))]
 //! The sound card, through cpal. Without one (or without the "device" feature) everything mixes in silence.
 #[cfg(feature = "device")]
 mod real {

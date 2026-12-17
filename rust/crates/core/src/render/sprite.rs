@@ -485,4 +485,11 @@ pub mod detail {
     pub fn reset() {
         super::reset();
     }
+
+    /// Sorts and batches the queue as the renderer does at the end of a frame; the number of instances.
+    pub fn build() -> usize {
+        let (mut instances, mut batches) = (Vec::new(), Vec::new());
+        STATE.with(|s| build_sprites(&s.borrow().queue, &mut instances, &mut batches));
+        instances.len()
+    }
 }

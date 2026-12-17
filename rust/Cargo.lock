@@ -247,6 +247,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bitmotor-bench"
+version = "0.1.0"
+dependencies = [
+ "bitmotor-audio",
+ "bitmotor-core",
+ "bitmotor-ui",
+ "serde",
+]
+
+[[package]]
 name = "bitmotor-core"
 version = "0.1.0"
 dependencies = [

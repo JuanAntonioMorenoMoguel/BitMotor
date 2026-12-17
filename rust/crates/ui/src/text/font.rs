@@ -14,6 +14,7 @@ use bitmotor_core::math::{Rect, Vec2};
 use bitmotor_core::render::{Atlas, Filter, Region, Texture};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -70,9 +71,27 @@ pub struct FontGlyph {
     pub advance: f32,
 }
 
+/// A cheap hash for characters (the default one is made to resist attacks, which a font does not need).
+#[derive(Default)]
+pub(crate) struct CharHasher(u64);
+
+impl Hasher for CharHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.0 = (self.0.rotate_left(5) ^ u64::from(b)).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95);
+        }
+    }
+    fn write_u32(&mut self, n: u32) {
+        self.0 = (u64::from(n) ^ 0x9E37_79B9).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95);
+    }
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct FontData {
-    pub glyphs: HashMap<char, FontGlyph>,
+    pub glyphs: HashMap<char, FontGlyph, BuildHasherDefault<CharHasher>>,
     pub cap_height: f32,
     pub line_height: f32,
     pub space: f32,
@@ -137,7 +156,10 @@ pub fn fallback(c: char) -> char {
 impl FontData {
     /// Looks the character up, then its fallbacks.
     pub fn find(&self, c: char) -> Option<&FontGlyph> {
-        [c, plain(c), upper(c), upper(plain(c)), punctuation(c)].into_iter().find_map(|k| self.glyphs.get(&k))
+        if let Some(g) = self.glyphs.get(&c) {
+            return Some(g);
+        }
+        [plain(c), upper(c), upper(plain(c)), punctuation(c)].into_iter().find_map(|k| self.glyphs.get(&k))
     }
 }
 

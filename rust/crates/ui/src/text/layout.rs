@@ -278,7 +278,9 @@ fn break_lines(font: &FontData, letters: &[Letter], width: f32) -> Vec<Line> {
         }
         lines.push(Line { from: start, to });
     };
-    // The running width of the line, kept as the pen and the right edge, so a long text stays linear.
+    // The running width of the line, kept as the pen and the right edge, so a long text stays linear:
+    // `measured` letters from `from` are in it (it starts again when a line does).
+    let (mut pen, mut right, mut from, mut measured) = (0.0f32, 0.0f32, 0usize, 0usize);
     let mut i = 0usize;
     while i <= letters.len() {
         if i == letters.len() || letters[i].c == '\n' {
@@ -287,7 +289,22 @@ fn break_lines(font: &FontData, letters: &[Letter], width: f32) -> Vec<Line> {
             i += 1;
             continue;
         }
-        if width > 0.0 && letters[i].c != ' ' && line_width(font, &letters[start..=i]) > width {
+        let too_wide = width > 0.0 && letters[i].c != ' ' && {
+            if from != start || measured > i {
+                (pen, right, from, measured) = (0.0, 0.0, start, start);
+            }
+            for l in &letters[measured..=i] {
+                if l.c != ' ' {
+                    if let Some(g) = font.find(l.c) {
+                        right = right.max(pen + g.offset.x + g.image.size().x);
+                    }
+                }
+                pen += advance_of(font, l.c);
+            }
+            measured = i + 1;
+            right > width
+        };
+        if too_wide {
             // Back to the last space of this line; a single word too long breaks where it is.
             let mut space = i;
             while space > start && letters[space].c != ' ' {

@@ -94,6 +94,7 @@ pub fn approach(current: f32, target: f32, step: f32) -> f32 {
     }
 }
 
+#[inline]
 pub fn approach_vec2(current: Vec2, target: Vec2, step: f32) -> Vec2 {
     let delta = target - current;
     let length = delta.length();
@@ -111,6 +112,7 @@ pub fn damp<T: Lerp>(current: T, target: T, speed: f32, dt: f32) -> T {
 }
 
 /// Wraps `value` into [low, high): wrap(370, 0, 360) == 10, wrap(-1, 0, 5) == 4.
+#[inline]
 pub fn wrap(value: f32, low: f32, high: f32) -> f32 {
     let range = high - low;
     if range <= 0.0 {
@@ -127,6 +129,7 @@ pub fn wrap(value: f32, low: f32, high: f32) -> f32 {
     low + wrapped
 }
 
+#[inline]
 pub fn wrap_i32(value: i32, low: i32, high: i32) -> i32 {
     let range = high.wrapping_sub(low);
     if range <= 0 {
@@ -148,19 +151,23 @@ pub fn angle_difference(from: f32, to: f32) -> f32 {
 }
 
 /// Closest distance from `point` to the segment a-b.
+#[inline]
 pub fn segment_distance(point: Vec2, a: Vec2, b: Vec2) -> f32 {
     let ab = b - a;
     let t = clamp((point - a).dot(ab) / ab.dot(ab).max(1e-12), 0.0, 1.0);
     point.distance(a + ab * t)
 }
 
+#[inline]
 pub fn to_radians(degrees: f32) -> f32 {
     degrees * (PI / 180.0)
 }
 
 /// Smooth 1D value noise in [-1, 1]: nearby x give nearby values. Good for camera shake, flicker and wind.
 ///     let shake_x = noise_1d(time::total() * 20.0, 1) * trauma;
+#[inline]
 pub fn noise_1d(x: f32, seed: u32) -> f32 {
+    #[inline]
     fn hash(i: i32, seed: u32) -> f32 {
         let mut h = (i as u32).wrapping_mul(374761393).wrapping_add(seed.wrapping_mul(668265263));
         h = (h ^ (h >> 13)).wrapping_mul(1274126177);
