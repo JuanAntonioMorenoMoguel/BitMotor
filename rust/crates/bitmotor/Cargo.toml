@@ -1,0 +1,29 @@
+[package]
+name = "bitmotor"
+description = "BitMotor: a library to make simple games. The facade over the bitmotor-* crates."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["ui", "audio", "platform", "device"]
+# Text and the immediate-mode UI (with its JavaFX-like look).
+ui = ["dep:bitmotor-ui"]
+# Sounds, music and the .bitmusic synthesizer.
+audio = ["dep:bitmotor-audio"]
+# The sound card; without it audio plays in silence.
+device = ["audio", "bitmotor-audio?/device"]
+# Achievements, statistics, leaderboards and DLC.
+platform = ["dep:bitmotor-platform"]
+# 3D models (.bitmodel, glTF, OBJ) and their renderer.
+3d = ["bitmotor-core/3d"]
+
+[dependencies]
+bitmotor-core = { workspace = true, features = ["render"] }
+bitmotor-ui = { workspace = true, optional = true }
+bitmotor-audio = { workspace = true, optional = true, features = ["game"] }
+bitmotor-platform = { workspace = true, optional = true, features = ["game"] }
+
+[lib]
+doctest = false
