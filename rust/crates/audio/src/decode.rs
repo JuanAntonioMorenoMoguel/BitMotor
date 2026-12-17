@@ -33,6 +33,10 @@ const NOT_AUDIO: &str = "not a WAV, FLAC, MP3 or OGG file";
 
 impl Stream {
     pub fn open(bytes: Arc<[u8]>) -> Result<Stream, String> {
+        // symphonia panics on a WAV whose sample rate is 0 (a broken file, not a reason to stop the game).
+        if wav_rate_is_zero(&bytes) {
+            return Err("its sample rate is 0".into());
+        }
         let source = MediaSourceStream::new(Box::new(Cursor::new(bytes.clone())), MediaSourceStreamOptions::default());
         let probed = symphonia::default::get_probe()
             .format(&Hint::new(), source, &FormatOptions { enable_gapless: true, ..Default::default() }, &MetadataOptions::default())
@@ -185,4 +189,23 @@ impl MusicSource for FileSource {
     fn set_bpm(&mut self, bpm: f64) {
         self.bpm = bpm;
     }
+}
+
+/// A RIFF/WAVE header whose "fmt " chunk says 0 samples per second. symphonia looks for the header anywhere
+/// in the data, so every "RIFF....WAVE" counts.
+fn wav_rate_is_zero(bytes: &[u8]) -> bool {
+    (0..bytes.len().saturating_sub(11)).any(|start| {
+        if &bytes[start..start + 4] != b"RIFF" || &bytes[start + 8..start + 12] != b"WAVE" {
+            return false;
+        }
+        let mut at = start + 12;
+        while at + 8 <= bytes.len() {
+            let size = u32::from_le_bytes([bytes[at + 4], bytes[at + 5], bytes[at + 6], bytes[at + 7]]) as usize;
+            if &bytes[at..at + 4] == b"fmt " {
+                return bytes.get(at + 12..at + 16).is_some_and(|r| r == [0, 0, 0, 0]);
+            }
+            at = at.saturating_add(8).saturating_add(size).saturating_add(size & 1);
+        }
+        false
+    })
 }

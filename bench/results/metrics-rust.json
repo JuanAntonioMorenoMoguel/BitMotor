@@ -1,0 +1,47 @@
+{
+  "language": "rust",
+  "lines": {
+    "audio": 2464,
+    "bitmotor": 38,
+    "core": 14178,
+    "platform": 244,
+    "ui": 5174
+  },
+  "links": {
+    "audio": [
+      "core"
+    ],
+    "bitmotor": [
+      "audio",
+      "core",
+      "platform",
+      "ui"
+    ],
+    "platform": [
+      "core"
+    ],
+    "ui": [
+      "core"
+    ]
+  },
+  "external": [
+    "ab_glyph",
+    "arboard",
+    "bytemuck",
+    "chrono",
+    "cpal",
+    "dirs",
+    "egui",
+    "egui-winit",
+    "gilrs",
+    "image",
+    "pollster",
+    "serde",
+    "serde_json",
+    "symphonia",
+    "sys-locale",
+    "wgpu",
+    "winit"
+  ],
+  "test_lines": 6005
+}

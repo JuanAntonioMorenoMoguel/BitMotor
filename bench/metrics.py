@@ -11,7 +11,6 @@ import argparse
 import json
 import os
 import re
-import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -62,16 +61,22 @@ def rust():
     names = sorted(os.listdir(crates))
     for name in names:
         src = os.path.join(crates, name, "src")
-        modules[name] = sum(code_lines(p) for p in walk(src, {".rs"}))
+        # Test files inside src (tests.rs) count as tests, not as the module's code.
+        modules[name] = sum(code_lines(p) for p in walk(src, {".rs"}) if os.path.basename(p) != "tests.rs")
         with open(os.path.join(crates, name, "Cargo.toml"), encoding="utf-8") as f:
             text = f.read()
         for other in names:
             if other != name and re.search(rf"^bitmotor-{other}\s*=", text, re.M):
                 links.setdefault(name, set()).add(other)
-    tree = subprocess.run(["cargo", "tree", "--workspace", "--edges", "normal", "--prefix", "none", "-e", "no-dev"],
-                          cwd=os.path.dirname(crates), capture_output=True, text=True).stdout
-    deps = sorted({l.split()[0] for l in tree.splitlines() if l and not l.startswith("bitmotor")})
-    tests = sum(code_lines(p) for p in walk(os.path.dirname(crates), {".rs"}) if os.sep + "tests" + os.sep in p)
+    # Direct dependencies of the crates, from their Cargo.toml (as vcpkg.json lists the C++ ones).
+    import tomllib
+    deps = set()
+    for name in names:
+        with open(os.path.join(crates, name, "Cargo.toml"), "rb") as f:
+            deps |= {d for d in tomllib.load(f).get("dependencies", {}) if not d.startswith("bitmotor")}
+    deps = sorted(deps)
+    tests = sum(code_lines(p) for p in walk(crates, {".rs"})
+                if os.sep + "tests" + os.sep in p or os.path.basename(p) == "tests.rs")
     return modules, links, deps, tests
 
 
