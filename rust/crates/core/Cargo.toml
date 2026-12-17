@@ -28,3 +28,7 @@ gilrs = { version = "0.11", optional = true }
 [lib]
 # The examples in the doc comments are sketches, not tests.
 doctest = false
+
+[[example]]
+name = "three_d"
+required-features = ["3d"]

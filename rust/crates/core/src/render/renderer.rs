@@ -701,6 +701,14 @@ impl Renderer {
             let c = to_linear(clear);
             let mut pass = begin_pass(&mut encoder, &[&scene.view], wgpu::LoadOp::Clear(wgpu::Color { r: c.r as f64, g: c.g as f64, b: c.b as f64, a: c.a as f64 }));
             self.draw_batches(&mut pass, &self.pipelines.scene, None, &[Layer::Background], &batches, sprite_offset);
+        }
+        // 2b. The 3D models, between the background and the lit world, with a depth buffer of their own.
+        #[cfg(feature = "3d")]
+        if super::model::renderer3d::any() {
+            super::model::renderer3d::draw_models(self, &mut encoder, &scene.view, width, height);
+        }
+        {
+            let mut pass = begin_pass(&mut encoder, &[&scene.view], wgpu::LoadOp::Load);
             if world {
                 pass.set_pipeline(&self.pipelines.light);
                 pass.set_bind_group(0, self.light_bind.as_ref().unwrap(), &[light_offset]);
@@ -1035,6 +1043,8 @@ pub(crate) fn start(window: Arc<winit::window::Window>, vsync: bool, linear: boo
 
 pub(crate) fn stop() {
     super::gpu::stopping();
+    #[cfg(feature = "3d")]
+    super::model::renderer3d::stop();
     super::gpu::attach(None);
     RENDERER.with(|slot| {
         if let Some(r) = slot.borrow_mut().take() {
@@ -1051,6 +1061,8 @@ pub(crate) fn begin_frame() {
         f.fills.clear();
     });
     sprite::reset();
+    #[cfg(feature = "3d")]
+    super::model::reset();
 }
 
 /// Each frame: renders and presents it.
@@ -1077,6 +1089,8 @@ pub(crate) fn clear_screen(color: Color) {
         f.fills.clear();
     });
     sprite::STATE.with(|s| s.borrow_mut().queue.clear());
+    #[cfg(feature = "3d")]
+    super::model::reset();
 }
 
 /// Covers the whole logical screen (or an area of it) with `color`, blending by its alpha (scene fades).

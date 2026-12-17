@@ -3,6 +3,8 @@ pub mod atlas;
 pub mod camera;
 pub mod gpu;
 pub mod light;
+#[cfg(feature = "3d")]
+pub mod model;
 pub mod particles;
 pub(crate) mod renderer;
 pub mod sprite;
