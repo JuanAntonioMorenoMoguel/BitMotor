@@ -74,6 +74,12 @@ pub trait Game {
     /// Drawing, once per frame. time::alpha() says how far it is between the last two updates.
     fn draw(&mut self) {}
     fn stop(&mut self) {}
+    /// While the debug panel is open (F1, or --debug on the command line), once per frame: egui calls.
+    ///     fn debug_panel(&mut self, ctx: &egui::Context) {
+    ///         egui::Window::new("Game").show(ctx, |ui| { ui.add(egui::Slider::new(&mut self.speed, 0.0..=10.0)); });
+    ///     }
+    #[cfg(feature = "debug")]
+    fn debug_panel(&mut self, _ctx: &egui::Context) {}
 }
 
 /// A part of the engine outside the core (UI, audio, platform) that hooks into the loop. The `bitmotor`
@@ -163,6 +169,11 @@ impl<G: Game> App<G> {
             crate::window::attach(None, settings.v_sync);
             return false;
         }
+        #[cfg(feature = "debug")]
+        {
+            crate::render::debug_panel::detail::attach(Some(window.clone()), crate::render::renderer::max_texture_side());
+            crate::render::debug_panel::set_open(crate::args::has("--debug"));
+        }
         self.window = Some(window);
         true
     }
@@ -219,6 +230,11 @@ impl<G: Game> App<G> {
         }
         self.game.draw();
         each_module(|m| m.end_draw());
+        #[cfg(feature = "debug")]
+        crate::render::debug_panel::detail::build(|ctx| {
+            self.game.debug_panel(ctx);
+            crate::scenes::detail::debug_panel(ctx);
+        });
         if !self.last_shot.is_empty() && self.max_frames > 0 && self.frame + 1 == self.max_frames {
             let path = std::path::absolute(&self.last_shot).unwrap_or_else(|_| self.last_shot.clone().into());
             crate::screen::screenshot(Some(&path));
@@ -242,6 +258,8 @@ impl<G: Game> App<G> {
         crate::events::flush();
         each_module(|m| m.stop());
         self.pads = None;
+        #[cfg(feature = "debug")]
+        crate::render::debug_panel::detail::stop();
         crate::render::renderer::stop();
         crate::window::attach(None, true);
         crate::settings::detail::forget();
@@ -273,6 +291,10 @@ impl<G: Game> ApplicationHandler for App<G> {
                 crate::events::emit(&crate::window::FocusChanged { focused: *focused });
             }
             _ => {
+                #[cfg(feature = "debug")]
+                if crate::render::debug_panel::detail::event(&event) {
+                    return;
+                }
                 super::devices::window_event(&event);
             }
         }

@@ -168,6 +168,9 @@ pub trait Scene: Any {
     fn update(&mut self, _s: &mut SceneContext) {}
     /// Each frame while it draws; after its managers.
     fn draw(&mut self, _s: &mut SceneContext) {}
+    /// While the debug panel is open (F1), every frame, for every scene in the stack: egui calls.
+    #[cfg(feature = "debug")]
+    fn debug_panel(&mut self, _ctx: &egui::Context, _s: &mut SceneContext) {}
 }
 
 /// How a stack change looks.
@@ -560,6 +563,17 @@ pub mod detail {
                 st.slide_drawn = true;
             }
         });
+    }
+
+    /// The debug panel of every scene in the stack, bottom to top.
+    #[cfg(feature = "debug")]
+    pub fn debug_panel(ctx: &egui::Context) {
+        let stack = STACK.with(|s| s.borrow().clone());
+        for slot in &stack {
+            let Ok(mut s) = slot.try_borrow_mut() else { continue };
+            let Slot { scene, ctx: scene_ctx } = &mut *s;
+            scene.debug_panel(ctx, scene_ctx);
+        }
     }
 
     /// How covered the screen is by a fade or wipe (0..1).

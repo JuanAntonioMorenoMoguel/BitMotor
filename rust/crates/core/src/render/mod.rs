@@ -1,6 +1,8 @@
 //! Everything that draws (feature "render"): textures, sprites, the camera, lights and the GPU renderer.
 pub mod atlas;
 pub mod camera;
+#[cfg(feature = "debug")]
+pub mod debug_panel;
 pub mod gpu;
 pub mod light;
 #[cfg(feature = "3d")]

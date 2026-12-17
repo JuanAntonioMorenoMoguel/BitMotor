@@ -199,14 +199,29 @@ enum Kind {
 
 type Bindings = BTreeMap<(u32, u32), Kind>;
 
-struct ShaderData {
-    name: String,
-    stage: ShaderStage,
+/// What a WGSL source gives for one entry point. Replaced as a whole when its file is reloaded.
+struct Compiled {
     entry: String,
     source: String,
     bindings: Bindings,
     workgroup: [u32; 3],
     module: RefCell<Option<wgpu::ShaderModule>>,
+}
+
+struct ShaderData {
+    name: String,
+    stage: ShaderStage,
+    /// The entry point asked for (None: the first of the stage).
+    wanted: Option<String>,
+    /// Grows with every reload: pipelines that use it remake themselves on their next bind.
+    version: Cell<u32>,
+    compiled: RefCell<Rc<Compiled>>,
+}
+
+impl ShaderData {
+    fn compiled(&self) -> Rc<Compiled> {
+        self.compiled.borrow().clone()
+    }
 }
 
 /// A shader stage: an entry point of a WGSL file.
@@ -296,13 +311,25 @@ impl Shader {
     /// A WGSL file (relative paths: files::asset_path), at its first entry point of `stage`. Empty (and a log
     /// error) if it cannot be read or has errors.
     pub fn load(path: impl AsRef<Path>, stage: ShaderStage) -> Shader {
-        let path = path.as_ref();
+        Self::load_from(path.as_ref(), stage, None)
+    }
+
+    /// A WGSL file, at the entry point called `entry`.
+    pub fn load_entry(path: impl AsRef<Path>, stage: ShaderStage, entry: &str) -> Shader {
+        Self::load_from(path.as_ref(), stage, Some(entry))
+    }
+
+    fn load_from(path: &Path, stage: ShaderStage, entry: Option<&str>) -> Shader {
         let full = if path.is_absolute() { path.to_path_buf() } else { crate::files::asset_path(path) };
         let Some(source) = crate::files::read(&full) else {
             crate::error!("Shader {}: cannot read the file", path.display());
             return Shader::default();
         };
-        Self::from_wgsl(&source, stage, &path.to_string_lossy())
+        let shader = Self::entry(&source, stage, entry, &path.file_name().unwrap_or_default().to_string_lossy());
+        if let Some(data) = &shader.0 {
+            reload::watch(&full, data);
+        }
+        shader
     }
 
     /// WGSL text, at its first entry point of `stage`.
@@ -316,38 +343,13 @@ impl Shader {
     }
 
     fn entry(source: &str, stage: ShaderStage, entry: Option<&str>, name: &str) -> Shader {
-        let module = match naga::front::wgsl::parse_str(source) {
-            Ok(m) => m,
-            Err(e) => {
-                crate::error!("Shader {name}: {}", e.emit_to_string(source).trim_end());
-                return Shader::default();
-            }
-        };
-        let wanted = match stage {
-            ShaderStage::Vertex => naga::ShaderStage::Vertex,
-            ShaderStage::Fragment => naga::ShaderStage::Fragment,
-            ShaderStage::Compute => naga::ShaderStage::Compute,
-        };
-        let Some(index) = module.entry_points.iter().position(|p| p.stage == wanted && entry.is_none_or(|e| p.name == e)) else {
-            crate::error!("Shader {name}: no {stage:?} entry point{}", entry.map(|e| format!(" called {e}")).unwrap_or_default());
-            return Shader::default();
-        };
-        let info = match naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all()).validate(&module) {
-            Ok(i) => i,
-            Err(e) => {
-                crate::error!("Shader {name}: {}", e.emit_to_string(source).trim_end());
-                return Shader::default();
-            }
-        };
-        let point = &module.entry_points[index];
+        let Some(compiled) = compile(source, stage, entry, name) else { return Shader::default() };
         Shader(Some(Rc::new(ShaderData {
             name: name.to_string(),
             stage,
-            entry: point.name.clone(),
-            source: source.to_string(),
-            bindings: reflect(&module, info.get_entry_point(index), name),
-            workgroup: point.workgroup_size,
-            module: RefCell::new(None),
+            wanted: entry.map(str::to_string),
+            version: Cell::new(0),
+            compiled: RefCell::new(Rc::new(compiled)),
         })))
     }
 
@@ -365,15 +367,112 @@ impl Shader {
     }
 
     fn module(data: &ShaderData, device: &wgpu::Device) -> wgpu::ShaderModule {
-        data.module
-            .borrow_mut()
+        let compiled = data.compiled();
+        let mut module = compiled.module.borrow_mut();
+        module
             .get_or_insert_with(|| {
                 device.create_shader_module(wgpu::ShaderModuleDescriptor {
                     label: Some(&data.name),
-                    source: wgpu::ShaderSource::Wgsl(data.source.clone().into()),
+                    source: wgpu::ShaderSource::Wgsl(compiled.source.clone().into()),
                 })
             })
             .clone()
+    }
+}
+
+/// Parses and checks WGSL, and reflects what the entry point uses. None (and a log error) if it has errors.
+fn compile(source: &str, stage: ShaderStage, entry: Option<&str>, name: &str) -> Option<Compiled> {
+    let module = match naga::front::wgsl::parse_str(source) {
+        Ok(m) => m,
+        Err(e) => {
+            crate::error!("Shader {name}: {}", e.emit_to_string(source).trim_end());
+            return None;
+        }
+    };
+    let wanted = match stage {
+        ShaderStage::Vertex => naga::ShaderStage::Vertex,
+        ShaderStage::Fragment => naga::ShaderStage::Fragment,
+        ShaderStage::Compute => naga::ShaderStage::Compute,
+    };
+    let Some(index) = module.entry_points.iter().position(|p| p.stage == wanted && entry.is_none_or(|e| p.name == e)) else {
+        crate::error!("Shader {name}: no {stage:?} entry point{}", entry.map(|e| format!(" called {e}")).unwrap_or_default());
+        return None;
+    };
+    let info = match naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all()).validate(&module) {
+        Ok(i) => i,
+        Err(e) => {
+            crate::error!("Shader {name}: {}", e.emit_to_string(source).trim_end());
+            return None;
+        }
+    };
+    let point = &module.entry_points[index];
+    Some(Compiled {
+        entry: point.name.clone(),
+        source: source.to_string(),
+        bindings: reflect(&module, info.get_entry_point(index), name),
+        workgroup: point.workgroup_size,
+        module: RefCell::new(None),
+    })
+}
+
+/// Shaders loaded from files are reloaded when the file changes (debug builds, while the source is there):
+/// the pipelines that use them remake themselves on their next bind. A file with errors keeps the old code.
+mod reload {
+    use super::*;
+    use crate::files::FileChanged;
+    use std::path::PathBuf;
+    use std::rc::Weak;
+
+    thread_local! {
+        static WATCHED: RefCell<Vec<(PathBuf, Weak<ShaderData>)>> = const { RefCell::new(Vec::new()) };
+        static SUBSCRIPTION: RefCell<Option<crate::Subscription>> = const { RefCell::new(None) };
+    }
+
+    fn normal(path: &Path) -> PathBuf {
+        std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    }
+
+    pub(super) fn watch(path: &Path, shader: &Rc<ShaderData>) {
+        if !cfg!(debug_assertions) || !path.is_file() {
+            return;
+        }
+        WATCHED.with(|w| w.borrow_mut().push((normal(path), Rc::downgrade(shader))));
+        crate::files::watch(path);
+        SUBSCRIPTION.with(|s| {
+            s.borrow_mut().get_or_insert_with(|| crate::events::on(|e: &FileChanged| {
+                changed(&e.path);
+            }));
+        });
+    }
+
+    /// Reloads the shaders made from `path`; true if any was.
+    pub(super) fn changed(path: &Path) -> bool {
+        let path = normal(path);
+        let shaders: Vec<Rc<ShaderData>> = WATCHED.with(|w| {
+            let mut w = w.borrow_mut();
+            w.retain(|(_, s)| s.strong_count() > 0);
+            w.iter().filter(|(p, _)| *p == path).filter_map(|(_, s)| s.upgrade()).collect()
+        });
+        if shaders.is_empty() {
+            return false;
+        }
+        let Some(source) = crate::files::read(&path) else { return false };
+        // One message for a file with errors, not one per shader made from it.
+        if let Err(e) = naga::front::wgsl::parse_str(&source) {
+            crate::error!("Shader {} not reloaded: {}", path.display(), e.emit_to_string(&source).trim_end());
+            return false;
+        }
+        let mut any = false;
+        for shader in shaders {
+            let Some(compiled) = compile(&source, shader.stage, shader.wanted.as_deref(), &shader.name) else { continue };
+            *shader.compiled.borrow_mut() = Rc::new(compiled);
+            shader.version.set(shader.version.get() + 1);
+            any = true;
+        }
+        if any {
+            crate::info!("Shader reloaded: {}", path.file_name().unwrap_or_default().to_string_lossy());
+        }
+        any
     }
 }
 
@@ -573,29 +672,59 @@ struct PipelineData {
     layouts: Layouts,
 }
 
+struct PipelineHandle {
+    info: PipelineInfo,
+    built: RefCell<Rc<PipelineData>>,
+    versions: Cell<[u32; 2]>,
+}
+
+fn version(shader: &Shader) -> u32 {
+    shader.0.as_ref().map_or(0, |d| d.version.get())
+}
+
 /// A vertex and a fragment shader ready to draw.
 #[derive(Clone, Default)]
-pub struct Pipeline(Option<Rc<PipelineData>>);
+pub struct Pipeline(Option<Rc<PipelineHandle>>);
+
+impl PipelineHandle {
+    /// The pipeline, remade first if a shader was reloaded (the old one stays if the new one fails).
+    fn current(&self) -> Rc<PipelineData> {
+        let now = [version(&self.info.vertex), version(&self.info.fragment)];
+        if now != self.versions.get() {
+            self.versions.set(now);
+            if let Some(data) = Pipeline::build(&self.info) {
+                *self.built.borrow_mut() = Rc::new(data);
+            }
+        }
+        self.built.borrow().clone()
+    }
+}
 
 impl Pipeline {
     /// Empty (and a log error) if the shaders are missing, there is no GPU yet or wgpu refuses it.
     pub fn new(info: &PipelineInfo) -> Pipeline {
+        let versions = [version(&info.vertex), version(&info.fragment)];
+        Pipeline(Self::build(info).map(|data| Rc::new(PipelineHandle { info: info.clone(), built: RefCell::new(Rc::new(data)), versions: Cell::new(versions) })))
+    }
+
+    fn build(info: &PipelineInfo) -> Option<PipelineData> {
         let (Some(vertex), Some(fragment)) = (&info.vertex.0, &info.fragment.0) else {
             crate::error!("Pipeline::new: it needs a vertex and a fragment shader");
-            return Pipeline::default();
+            return None;
         };
         if vertex.stage != ShaderStage::Vertex || fragment.stage != ShaderStage::Fragment {
             crate::error!("Pipeline::new: the shaders are not a vertex and a fragment shader");
-            return Pipeline::default();
+            return None;
         }
         let Some(gpu) = device() else {
             crate::error!("Pipeline::new: the GPU is not ready yet (make pipelines in CustomRenderer::init)");
-            return Pipeline::default();
+            return None;
         };
         let name = format!("{} + {}", vertex.name, fragment.name);
-        let Some(bindings) = merge(&vertex.bindings, &fragment.bindings, &name) else { return Pipeline::default() };
+        let (vc, fc) = (vertex.compiled(), fragment.compiled());
+        let Some(bindings) = merge(&vc.bindings, &fc.bindings, &name) else { return None };
         let Some(layouts) = make_layouts(&gpu.device, &bindings, wgpu::ShaderStages::VERTEX_FRAGMENT, &name) else {
-            return Pipeline::default();
+            return None;
         };
         let refs: Vec<Option<&wgpu::BindGroupLayout>> = layouts.groups.iter().map(|g| g.as_ref().map(|(l, _)| l)).collect();
         let layout = gpu.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -641,7 +770,7 @@ impl Pipeline {
             layout: Some(&layout),
             vertex: wgpu::VertexState {
                 module: &Shader::module(vertex, &gpu.device),
-                entry_point: Some(&vertex.entry),
+                entry_point: Some(&vc.entry),
                 compilation_options: Default::default(),
                 buffers: if info.attributes.is_empty() { &[] } else { &buffers },
             },
@@ -660,7 +789,7 @@ impl Pipeline {
             multisample: Default::default(),
             fragment: Some(wgpu::FragmentState {
                 module: &Shader::module(fragment, &gpu.device),
-                entry_point: Some(&fragment.entry),
+                entry_point: Some(&fc.entry),
                 compilation_options: Default::default(),
                 targets: &targets,
             }),
@@ -669,9 +798,9 @@ impl Pipeline {
         });
         if let Some(e) = pollster::block_on(scope.pop()) {
             crate::error!("Pipeline {name}: {e}");
-            return Pipeline::default();
+            return None;
         }
-        Pipeline(Some(Rc::new(PipelineData { pipeline, layouts })))
+        Some(PipelineData { pipeline, layouts })
     }
 
     pub fn is_some(&self) -> bool {
@@ -686,27 +815,53 @@ struct ComputeData {
     workgroup: [u32; 3],
 }
 
+struct ComputeHandle {
+    shader: Shader,
+    built: RefCell<Rc<ComputeData>>,
+    version: Cell<u32>,
+}
+
+impl ComputeHandle {
+    /// The pipeline, remade first if its shader was reloaded (the old one stays if the new one fails).
+    fn current(&self) -> Rc<ComputeData> {
+        let now = version(&self.shader);
+        if now != self.version.get() {
+            self.version.set(now);
+            if let Some(data) = ComputePipeline::build(&self.shader) {
+                *self.built.borrow_mut() = Rc::new(data);
+            }
+        }
+        self.built.borrow().clone()
+    }
+}
+
 /// A compute shader ready to run: Frame::begin_compute, bind_compute, dispatch.
 #[derive(Clone, Default)]
-pub struct ComputePipeline(Option<Rc<ComputeData>>);
+pub struct ComputePipeline(Option<Rc<ComputeHandle>>);
 
 impl ComputePipeline {
     /// Empty (and a log error) if the shader is not a compute shader or wgpu refuses it.
     pub fn new(compute: &Shader) -> ComputePipeline {
+        let v = version(compute);
+        ComputePipeline(Self::build(compute).map(|data| Rc::new(ComputeHandle { shader: compute.clone(), built: RefCell::new(Rc::new(data)), version: Cell::new(v) })))
+    }
+
+    fn build(compute: &Shader) -> Option<ComputeData> {
         let Some(shader) = &compute.0 else {
             crate::error!("ComputePipeline::new: no shader");
-            return ComputePipeline::default();
+            return None;
         };
         if shader.stage != ShaderStage::Compute {
             crate::error!("ComputePipeline::new: {} is not a compute shader", shader.name);
-            return ComputePipeline::default();
+            return None;
         }
         let Some(gpu) = device() else {
             crate::error!("ComputePipeline::new: the GPU is not ready yet");
-            return ComputePipeline::default();
+            return None;
         };
-        let Some(layouts) = make_layouts(&gpu.device, &shader.bindings, wgpu::ShaderStages::COMPUTE, &shader.name) else {
-            return ComputePipeline::default();
+        let compiled = shader.compiled();
+        let Some(layouts) = make_layouts(&gpu.device, &compiled.bindings, wgpu::ShaderStages::COMPUTE, &shader.name) else {
+            return None;
         };
         let refs: Vec<Option<&wgpu::BindGroupLayout>> = layouts.groups.iter().map(|g| g.as_ref().map(|(l, _)| l)).collect();
         let layout = gpu.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -719,15 +874,15 @@ impl ComputePipeline {
             label: Some(&shader.name),
             layout: Some(&layout),
             module: &Shader::module(shader, &gpu.device),
-            entry_point: Some(&shader.entry),
+            entry_point: Some(&compiled.entry),
             compilation_options: Default::default(),
             cache: None,
         });
         if let Some(e) = pollster::block_on(scope.pop()) {
             crate::error!("ComputePipeline {}: {e}", shader.name);
-            return ComputePipeline::default();
+            return None;
         }
-        ComputePipeline(Some(Rc::new(ComputeData { pipeline, layouts, workgroup: shader.workgroup })))
+        Some(ComputeData { pipeline, layouts, workgroup: compiled.workgroup })
     }
 
     pub fn is_some(&self) -> bool {
@@ -1322,8 +1477,9 @@ impl Frame<'_> {
             crate::warn!("Frame::bind_compute: needs a compute pass and a pipeline");
             return;
         };
+        let p = p.current();
         pass.set_pipeline(&p.pipeline);
-        self.compute_pipeline = Some(p.clone());
+        self.compute_pipeline = Some(p);
     }
 
     /// Runs the bound compute pipeline: groups of its workgroup_size threads.
@@ -1345,8 +1501,9 @@ impl Frame<'_> {
             crate::warn!("Frame::bind: needs a pass (Frame::begin) and a pipeline");
             return;
         };
+        let p = p.current();
         pass.set_pipeline(&p.pipeline);
-        self.pipeline = Some(p.clone());
+        self.pipeline = Some(p);
     }
 
     /// A target for the shaders: texture slot `slot` (@group(1) @binding(2 * slot) and its sampler after it).
@@ -1581,5 +1738,35 @@ impl Frame<'_> {
 impl Drop for Frame<'_> {
     fn drop(&mut self) {
         self.end();
+    }
+}
+
+#[cfg(test)]
+mod reload_tests {
+    use super::*;
+
+    const ONE: &str = "@group(0) @binding(0) var<uniform> a: vec4<f32>;\n@fragment fn main() -> @location(0) vec4<f32> { return a; }\n";
+    const TWO: &str = "@group(2) @binding(0) var<storage, read> b: array<vec4<f32>>;\n@fragment fn main() -> @location(0) vec4<f32> { return b[0]; }\n";
+
+    #[test]
+    fn a_changed_file_reloads_its_shaders_and_a_broken_one_keeps_the_old_code() {
+        let folder = std::env::temp_dir().join(format!("bitmotor_reload_{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("tint.wgsl");
+        std::fs::write(&path, ONE).unwrap();
+        let shader = Shader::load(&path, ShaderStage::Fragment);
+        let data = shader.0.clone().unwrap();
+        assert!(data.compiled().bindings.contains_key(&(0, 0)));
+
+        std::fs::write(&path, TWO).unwrap();
+        assert!(reload::changed(&path));
+        assert_eq!(data.version.get(), 1);
+        assert!(data.compiled().bindings.contains_key(&(2, 0)));
+
+        std::fs::write(&path, "this is not wgsl").unwrap();
+        assert!(!reload::changed(&path));
+        assert_eq!(data.version.get(), 1);
+        assert!(data.compiled().bindings.contains_key(&(2, 0)));
+        let _ = std::fs::remove_dir_all(&folder);
     }
 }

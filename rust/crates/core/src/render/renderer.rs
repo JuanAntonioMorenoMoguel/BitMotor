@@ -871,6 +871,8 @@ impl Renderer {
         if let Some(frame) = &frame {
             let view = frame.texture.create_view(&Default::default());
             self.present(&mut encoder, &view, width, height);
+            #[cfg(feature = "debug")]
+            super::debug_panel::detail::render(&self.device, &self.queue, &mut encoder, &view, self.config.format, self.config.width, self.config.height);
         }
         self.queue.write_buffer(&self.params, 0, &self.params_data.borrow());
         super::gpu::finish_frame();
@@ -1125,4 +1127,10 @@ pub(crate) fn resize(width: u32, height: u32) {
 
 pub(crate) fn set_vsync(vsync: bool) {
     with_renderer(|r| r.set_vsync(vsync));
+}
+
+/// The largest texture side the GPU takes (2048 before there is one).
+#[cfg_attr(not(feature = "debug"), allow(dead_code))]
+pub(crate) fn max_texture_side() -> usize {
+    with_renderer(|r| r.device.limits().max_texture_dimension_2d as usize).unwrap_or(2048)
 }

@@ -11,7 +11,8 @@ use bitmotor::render::Filter;
 use bitmotor::services::Service;
 use bitmotor::*;
 
-const SHADERS: &str = include_str!("shaders/compute.wgsl");
+/// Loaded from the file, so editing it while the example runs (a debug build) reloads it.
+const SHADERS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/shaders/compute.wgsl");
 const COUNT: u32 = 65536;
 
 /// As the shaders read it from the storage buffer (32 bytes).
@@ -38,7 +39,7 @@ impl Service for ComputeRenderer {}
 
 impl CustomRenderer for ComputeRenderer {
     fn init(&mut self) {
-        let stage = |s, e| Shader::from_wgsl_entry(SHADERS, s, e, "compute.wgsl");
+        let stage = |s, e| Shader::load_entry(SHADERS, s, e);
         self.buffer = Buffer::new(BufferUsage::Storage, COUNT as usize * std::mem::size_of::<Particle>());
         self.scene = Target::screen_sized(TargetFormat::Rgba16F, 1.0, Filter::Linear);
         self.simulate = ComputePipeline::new(&stage(ShaderStage::Compute, "simulate"));

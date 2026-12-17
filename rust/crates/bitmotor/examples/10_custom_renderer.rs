@@ -5,14 +5,15 @@
 //!   a little darker (its own uniform), and adds the circles on top.
 //! - The composite brings the HDR trails onto the screen with a tone curve; its exposure is a global
 //!   (set_global) that every shader can read. BitMotor's 2D text is drawn on top with Frame::draw_2d.
-//! - Hold the mouse to pull the circles. Esc quits.
+//! - Hold the mouse to pull the circles. F1 opens the debug panel (egui): the trails and the exposure. Esc quits.
 use bitmotor::math::{Random, Vec2, Vec4};
 use bitmotor::render::gpu::*;
 use bitmotor::render::Filter;
 use bitmotor::services::Service;
 use bitmotor::*;
 
-const SHADERS: &str = include_str!("shaders/trails.wgsl");
+/// Loaded from the file, so editing it while the example runs (a debug build) reloads it.
+const SHADERS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/shaders/trails.wgsl");
 
 #[repr(C)]
 #[derive(Clone, Copy, Default, bytemuck::Pod, bytemuck::Zeroable)]
@@ -41,7 +42,7 @@ impl CustomRenderer for TrailsRenderer {
         self.keep = 0.92;
         self.buffer = Buffer::new(BufferUsage::Storage, 1 << 16);
         self.trails = PingPong::new(TargetFormat::Rgba16F, 1.0, Filter::Linear);
-        let stage = |s, e| Shader::from_wgsl_entry(SHADERS, s, e, "trails.wgsl");
+        let stage = |s, e| Shader::load_entry(SHADERS, s, e);
         self.circles = Pipeline::new(&PipelineInfo {
             vertex: stage(ShaderStage::Vertex, "circle_vertex"),
             fragment: stage(ShaderStage::Fragment, "circle_fragment"),
@@ -91,6 +92,7 @@ struct Example {
     circles: Vec<Bubble>,
     velocities: Vec<Vec2>,
     random: Random,
+    exposure: f32,
 }
 
 impl Game for Example {
@@ -138,15 +140,25 @@ impl Game for Example {
         let mut r = renderer.borrow_mut();
         r.buffer.upload_slice(&self.circles, 0);
         r.count = self.circles.len() as u32;
-        set_global(0, Vec4::new(1.5, 0.0, 0.0, 0.0));
+        set_global(0, Vec4::new(self.exposure, 0.0, 0.0, 0.0));
         // Text drawn by BitMotor, on top of the custom frame.
-        let line = format!("{} circles, one draw. Hold the mouse to pull.", self.circles.len());
+        let line = format!("{} circles, one draw. Hold the mouse to pull. F1: debug panel", self.circles.len());
         text::draw(&line, math::vec2(8.0, 8.0), &TextStyle { shadow: colors::BLACK, ..Default::default() });
+    }
+
+    fn debug_panel(&mut self, ctx: &egui::Context) {
+        let renderer = services::get::<TrailsRenderer>();
+        let mut r = renderer.borrow_mut();
+        egui::Window::new("10_CustomRenderer").default_width(280.0).show(ctx, |ui| {
+            ui.add(egui::Slider::new(&mut r.keep, 0.0..=0.99).text("Trails"));
+            ui.add(egui::Slider::new(&mut self.exposure, 0.2..=5.0).text("Exposure"));
+            ui.label(format!("{:.0} FPS", 1.0 / time::real_delta().max(1e-6)));
+        });
     }
 }
 
 fn main() {
-    let game = Example { circles: Vec::new(), velocities: Vec::new(), random: Random::new(7) };
+    let game = Example { circles: Vec::new(), velocities: Vec::new(), random: Random::new(7), exposure: 1.5 };
     std::process::exit(run_with_renderer(
         Config { title: "BitMotor - 10 CustomRenderer".into(), width: 640, height: 360, integer_scaling: false, ..Default::default() },
         game,

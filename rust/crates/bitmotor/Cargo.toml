@@ -7,7 +7,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
-default = ["ui", "audio", "platform", "device"]
+default = ["ui", "audio", "platform", "device", "debug"]
 # Text and the immediate-mode UI (with its JavaFX-like look).
 ui = ["dep:bitmotor-ui"]
 # Sounds, music and the .bitmusic synthesizer.
@@ -18,6 +18,8 @@ device = ["audio", "bitmotor-audio?/device"]
 platform = ["dep:bitmotor-platform"]
 # 3D models (.bitmodel, glTF, OBJ) and their renderer.
 3d = ["bitmotor-core/3d"]
+# The debug panel (F1 or --debug) with egui; `bitmotor::egui` is the egui it uses.
+debug = ["bitmotor-core/debug"]
 
 [dependencies]
 bitmotor-core = { workspace = true, features = ["render"] }

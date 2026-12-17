@@ -9,4 +9,7 @@ pub mod render;
 mod core_modules;
 
 pub use colors::Color;
+/// The egui the debug panel uses (feature "debug").
+#[cfg(feature = "debug")]
+pub use egui;
 pub use core_modules::*;
