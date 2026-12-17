@@ -89,11 +89,7 @@ pub fn save_image(image: &Image, path: impl AsRef<Path>) -> bool {
         crate::error!("Cannot encode the image {}: wrong size", path.display());
         return false;
     };
-    let result = if bmp {
-        image::DynamicImage::ImageRgba8(buffer).to_rgb8().write_to(&mut bytes, format)
-    } else {
-        buffer.write_to(&mut bytes, format)
-    };
+    let result = buffer.write_to(&mut bytes, format);
     if let Err(e) = result {
         crate::error!("Cannot encode the image {}: {e}", path.display());
         return false;
@@ -163,10 +159,9 @@ impl Texture {
     pub fn set_normals(&self, normals: &Texture) {
         if let Some(d) = &self.0 {
             *d.normals.borrow_mut() = normals.clone();
-            *d.gpu.borrow_mut() = d.gpu.borrow_mut().take().map(|mut g| {
+            if let Some(g) = d.gpu.borrow_mut().as_mut() {
                 g.bind = None;
-                g
-            });
+            }
         }
     }
     pub fn normals(&self) -> Texture {
