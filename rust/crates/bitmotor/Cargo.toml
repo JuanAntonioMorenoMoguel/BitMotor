@@ -35,3 +35,11 @@ bytemuck = { version = "1", features = ["derive"] }
 [[example]]
 name = "12_3d"
 required-features = ["3d"]
+
+[[example]]
+name = "15_modeling"
+required-features = ["3d"]
+
+[[example]]
+name = "16_materials"
+required-features = ["3d"]

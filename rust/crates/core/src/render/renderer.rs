@@ -315,6 +315,8 @@ impl Renderer {
                 mag_filter: filter,
                 min_filter: filter,
                 mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+                // Sprites only read the first level; mipmaps are for 3D models.
+                lod_max_clamp: 0.0,
                 ..Default::default()
             })
         };
@@ -401,10 +403,12 @@ impl Renderer {
         if data.gpu.borrow().is_some() {
             return;
         }
+        // Smooth textures get their mipmaps (only 3D models sample past the first level).
+        let levels = if data.filter == Filter::Linear && !data.target { 32 - data.width.max(data.height).leading_zeros() } else { 1 };
         let texture = self.device.create_texture(&wgpu::TextureDescriptor {
             label: None,
             size: wgpu::Extent3d { width: data.width, height: data.height, depth_or_array_layers: 1 },
-            mip_level_count: 1,
+            mip_level_count: levels,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: RGBA8,
@@ -417,12 +421,18 @@ impl Renderer {
         });
         if !data.target {
             let pixels = data.pixels.borrow();
-            self.queue.write_texture(
-                texture.as_image_copy(),
-                &pixels,
-                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(data.width * 4), rows_per_image: None },
-                wgpu::Extent3d { width: data.width, height: data.height, depth_or_array_layers: 1 },
-            );
+            let (mut level, mut width, mut height) = (pixels.clone(), data.width, data.height);
+            for mip in 0..levels {
+                if mip > 0 {
+                    (level, width, height) = super::texture::half_size(&level, width, height);
+                }
+                self.queue.write_texture(
+                    wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: mip, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+                    &level,
+                    wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(width * 4), rows_per_image: None },
+                    wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+                );
+            }
         }
         let view = texture.create_view(&Default::default());
         *data.gpu.borrow_mut() = Some(GpuImage { texture, view, bind: None });

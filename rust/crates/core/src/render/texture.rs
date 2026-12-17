@@ -209,3 +209,22 @@ impl Region {
         self.source.is_some() && self.area.width > 0.0 && self.area.height > 0.0
     }
 }
+
+/// The next mipmap level of RGBA8 pixels: each pixel the average of the 2x2 below it (the last row or
+/// column repeats when a side is odd), rounded to nearest.
+pub(crate) fn half_size(pixels: &[u8], width: u32, height: u32) -> (Vec<u8>, u32, u32) {
+    let (w, h) = ((width / 2).max(1), (height / 2).max(1));
+    let (width, height) = (width as usize, height as usize);
+    let mut out = Vec::with_capacity(w as usize * h as usize * 4);
+    for y in 0..h as usize {
+        let (y0, y1) = ((2 * y).min(height - 1), (2 * y + 1).min(height - 1));
+        for x in 0..w as usize {
+            let (x0, x1) = ((2 * x).min(width - 1), (2 * x + 1).min(width - 1));
+            for c in 0..4 {
+                let at = |x: usize, y: usize| pixels[(y * width + x) * 4 + c] as u32;
+                out.push(((at(x0, y0) + at(x1, y0) + at(x0, y1) + at(x1, y1) + 2) / 4) as u8);
+            }
+        }
+    }
+    (out, w, h)
+}

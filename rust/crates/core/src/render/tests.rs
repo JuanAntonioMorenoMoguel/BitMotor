@@ -896,3 +896,14 @@ fn hud_sprites_are_clipped() {
     sprite::pop_clip();
     sprite::reset();
 }
+
+#[test]
+fn mipmap_levels_average_two_by_two() {
+    let pixels: Vec<u8> = [[0, 0, 0, 255], [255, 255, 255, 255], [255, 0, 0, 255], [0, 0, 255, 255]].concat();
+    let (half, w, h) = super::texture::half_size(&pixels, 2, 2);
+    assert_eq!((w, h), (1, 1));
+    assert_eq!(half, vec![128, 64, 128, 255]);
+    // An odd side repeats its last column: 3x1 gives one pixel from the first two.
+    let (half, w, h) = super::texture::half_size(&[10, 10, 10, 10, 20, 20, 20, 20, 90, 90, 90, 90], 3, 1);
+    assert_eq!((w, h, half), (1, 1, vec![15, 15, 15, 15]));
+}

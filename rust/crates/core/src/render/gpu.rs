@@ -72,6 +72,7 @@ pub(crate) fn attach(device: Option<(&wgpu::Device, &wgpu::Queue, bool)>) {
                 min_filter: filter,
                 address_mode_u: wgpu::AddressMode::ClampToEdge,
                 address_mode_v: wgpu::AddressMode::ClampToEdge,
+                lod_max_clamp: 0.0,
                 ..Default::default()
             })
         };

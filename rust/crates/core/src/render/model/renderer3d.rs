@@ -157,6 +157,7 @@ impl Gpu3D {
                 min_filter: filter,
                 mipmap_filter: if smooth { wgpu::MipmapFilterMode::Linear } else { wgpu::MipmapFilterMode::Nearest },
                 anisotropy_clamp: if smooth { 8 } else { 1 },
+                lod_max_clamp: if smooth { 1000.0 } else { 0.0 },
                 ..Default::default()
             })
         };
