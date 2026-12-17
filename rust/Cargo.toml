@@ -6,7 +6,7 @@
 #     bitmotor           Facade: re-exports them by feature, plus `prelude`
 [workspace]
 resolver = "2"
-members = ["crates/core"]
+members = ["crates/core", "crates/ui"]
 
 [workspace.package]
 version = "0.1.0"

@@ -171,6 +171,10 @@ impl Texture {
     pub fn full(&self, pivot: Vec2) -> Region {
         Region { source: self.clone(), area: Rect::new(0.0, 0.0, self.width() as f32, self.height() as f32), pivot, ..Default::default() }
     }
+    /// The rectangle `area` of the image as a Region (pivot at its top-left corner).
+    pub fn region(&self, area: Rect) -> Region {
+        Region { source: self.clone(), area, ..Default::default() }
+    }
     pub(crate) fn key(&self) -> usize {
         self.0.as_ref().map_or(0, |d| Rc::as_ptr(d) as usize)
     }

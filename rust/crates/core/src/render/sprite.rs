@@ -441,3 +441,45 @@ pub(crate) fn clear_target_draw(color: Color) {
 pub(crate) fn texture_filter(texture: &Texture) -> Filter {
     texture.filter()
 }
+
+/// Internal: what other BitMotor crates (Text, UI) need to see of the queue, for their tests.
+pub mod detail {
+    use super::*;
+
+    /// One queued sprite, as the renderer will get it.
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct Queued {
+        /// Top-left corner on screen (after the camera, for World sprites) and size in pixels.
+        pub x: f32,
+        pub y: f32,
+        pub width: f32,
+        pub height: f32,
+        pub color: Color,
+        pub layer: Layer,
+        pub depth: f32,
+    }
+
+    /// The sprites queued so far this frame, in order.
+    pub fn queued() -> Vec<Queued> {
+        STATE.with(|s| {
+            s.borrow()
+                .queue
+                .iter()
+                .map(|q| Queued {
+                    x: q.instance.x,
+                    y: q.instance.y,
+                    width: q.instance.width,
+                    height: q.instance.height,
+                    color: Color::new(q.instance.r, q.instance.g, q.instance.b, q.instance.a),
+                    layer: q.layer,
+                    depth: q.depth,
+                })
+                .collect()
+        })
+    }
+
+    /// Empties the queues, as at the start of a frame.
+    pub fn reset() {
+        super::reset();
+    }
+}
