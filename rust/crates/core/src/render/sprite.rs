@@ -454,6 +454,8 @@ pub mod detail {
         pub y: f32,
         pub width: f32,
         pub height: f32,
+        /// Radians.
+        pub rotation: f32,
         pub color: Color,
         pub layer: Layer,
         pub depth: f32,
@@ -470,6 +472,7 @@ pub mod detail {
                     y: q.instance.y,
                     width: q.instance.width,
                     height: q.instance.height,
+                    rotation: q.instance.rotation,
                     color: Color::new(q.instance.r, q.instance.g, q.instance.b, q.instance.a),
                     layer: q.layer,
                     depth: q.depth,

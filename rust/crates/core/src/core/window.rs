@@ -85,3 +85,35 @@ pub fn vsync() -> bool {
 pub fn focused() -> bool {
     FOCUSED.with(Cell::get)
 }
+
+/// Turns typing on or off: on, the window asks for text (and the screen keyboard or the IME where there is
+/// one). The UI's TextField does this itself.
+pub fn set_text_input(on: bool) {
+    with(|w| w.set_ime_allowed(on));
+}
+
+thread_local! {
+    static CLIPBOARD: RefCell<Option<arboard::Clipboard>> = const { RefCell::new(None) };
+    // Where the text goes when the system clipboard cannot be opened (no display, tests).
+    static CLIPBOARD_FALLBACK: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+fn with_clipboard<R>(f: impl FnOnce(&mut arboard::Clipboard) -> Option<R>) -> Option<R> {
+    CLIPBOARD.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.is_none() {
+            *c = arboard::Clipboard::new().ok();
+        }
+        c.as_mut().and_then(f)
+    })
+}
+
+/// The text on the system clipboard (empty if there is none).
+pub fn clipboard_text() -> String {
+    with_clipboard(|c| c.get_text().ok()).unwrap_or_else(|| CLIPBOARD_FALLBACK.with(|f| f.borrow().clone()))
+}
+
+pub fn set_clipboard_text(text: &str) {
+    CLIPBOARD_FALLBACK.with(|f| *f.borrow_mut() = text.to_string());
+    with_clipboard(|c| c.set_text(text.to_string()).ok());
+}

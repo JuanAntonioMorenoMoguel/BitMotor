@@ -10,7 +10,7 @@ publish.workspace = true
 default = ["render"]
 # Window, GPU and everything that draws. Without it the core is headless: scenes, tasks, data, events,
 # settings and input state still work (tools, servers, tests).
-render = ["dep:wgpu", "dep:winit", "dep:pollster", "dep:image", "dep:bytemuck", "dep:gilrs"]
+render = ["dep:wgpu", "dep:winit", "dep:pollster", "dep:image", "dep:bytemuck", "dep:gilrs", "dep:arboard"]
 # 3D models (.bitmodel, glTF, OBJ) and their renderer.
 3d = ["render"]
 
@@ -24,6 +24,7 @@ pollster = { version = "0.4", optional = true }
 image = { version = "0.25", optional = true, default-features = false, features = ["png", "jpeg", "bmp", "tga"] }
 bytemuck = { version = "1", optional = true, features = ["derive"] }
 gilrs = { version = "0.11", optional = true }
+arboard = { version = "3", optional = true, default-features = false }
 
 [lib]
 # The examples in the doc comments are sketches, not tests.
