@@ -294,6 +294,13 @@ impl<G: Game> ApplicationHandler for App<G> {
     }
 }
 
+/// game::run drawn by a CustomRenderer: `renderer` is added (as a Service) before Game::start, once the GPU is
+/// ready, so the game can use it there.
+pub fn run_with_renderer<R: crate::render::gpu::CustomRenderer>(config: Config, game: impl Game, renderer: R) -> i32 {
+    crate::render::gpu::set_pending(renderer);
+    run(config, game)
+}
+
 /// Opens the window, calls start, runs until the window closes or quit() is called, and calls stop.
 /// Returns the exit code for main: 0 if everything went well.
 pub fn run(config: Config, game: impl Game) -> i32 {

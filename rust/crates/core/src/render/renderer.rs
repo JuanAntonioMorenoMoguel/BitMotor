@@ -117,12 +117,13 @@ pub fn to_linear(color: Color) -> Color {
     if linear_color() { color.to_linear() } else { color }
 }
 
+/// None when there is no renderer, or while it is busy drawing (a CustomRenderer calling back in).
 pub(crate) fn with_renderer<R>(f: impl FnOnce(&mut Renderer) -> R) -> Option<R> {
-    RENDERER.with(|r| r.borrow_mut().as_mut().map(f))
+    RENDERER.with(|r| r.try_borrow_mut().ok().and_then(|mut r| r.as_mut().map(f)))
 }
 
 pub(crate) fn has_renderer() -> bool {
-    RENDERER.with(|r| r.borrow().is_some())
+    RENDERER.with(|r| r.try_borrow().map_or(true, |r| r.is_some()))
 }
 
 fn blend(kind: &str) -> Option<wgpu::BlendState> {
@@ -170,7 +171,12 @@ impl Renderer {
         };
         let info = adapter.get_info();
         crate::info!("GPU: {} ({:?})", info.name, info.backend);
-        let (device, queue) = match pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())) {
+        // 32-bit float targets can be sampled with filtering where the GPU allows it (CustomRenderer data).
+        let features = adapter.features() & wgpu::Features::FLOAT32_FILTERABLE;
+        let (device, queue) = match pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            required_features: features,
+            ..Default::default()
+        })) {
             Ok(d) => d,
             Err(e) => {
                 crate::error!("Cannot open the GPU: {e}");
@@ -547,10 +553,18 @@ impl Renderer {
 
     /// The targets follow screen::size.
     fn prepare_targets(&mut self) -> Option<(u32, u32)> {
-        let size = crate::screen::size();
+        let custom = super::gpu::has_custom_renderer();
+        let size = if custom { crate::screen::pixel_size() } else { crate::screen::size() };
         let (width, height) = (size.x.round() as u32, size.y.round() as u32);
         if width == 0 || height == 0 {
             return None;
+        }
+        if custom {
+            // Only the screen: the CustomRenderer makes its own targets.
+            let mut screen = self.screen.take();
+            self.prepare(&mut screen, self.screen_format, width, height, true);
+            self.screen = screen;
+            return Some((width, height));
         }
         let (hw, hh) = ((width / 2).max(1), (height / 2).max(1));
         let mut t = [self.screen.take(), self.albedo.take(), self.normal.take(), self.scene.take(), self.bloom_a.take(), self.bloom_b.take()];
@@ -653,6 +667,14 @@ impl Renderer {
         let logical = crate::screen::size();
         let linear = if self.linear { 1.0 } else { 0.0 };
         let sprite_offset = self.param([logical.x, logical.y, linear, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+        if super::gpu::has_custom_renderer() {
+            self.end_custom_frame(encoder, &batches, sprite_offset, &fills, screenshot, width, height);
+            instances.clear();
+            batches.clear();
+            self.instances = instances;
+            self.batches = batches;
+            return;
+        }
         let has = |layer: Layer| batches.iter().any(|b| b.layer == layer);
         let (screen, albedo, normal, scene, bloom_a, bloom_b) = (
             self.screen.as_ref().unwrap(),
@@ -743,29 +765,73 @@ impl Renderer {
             pass.set_bind_group(1, &scene_bloom, &[]);
             pass.draw(0..3, 0..1);
             self.draw_batches(&mut pass, &self.pipelines.hud, Some(&self.pipelines.hud_glow), &[Layer::Hud], &batches, sprite_offset);
-            if !fill_offsets.is_empty() {
-                pass.set_pipeline(&self.pipelines.fill);
-                pass.set_bind_group(1, &scene_bloom, &[]);
-                let (sx, sy) = (width as f32 / logical.x.max(1.0), height as f32 / logical.y.max(1.0));
-                for (offset, area) in &fill_offsets {
-                    let (mut x, mut y, mut w, mut h) = (0, 0, width, height);
-                    if let Some(a) = area {
-                        let left = (a.x * sx).round().clamp(0.0, width as f32) as u32;
-                        let top = (a.y * sy).round().clamp(0.0, height as f32) as u32;
-                        let right = (a.right() * sx).round().clamp(0.0, width as f32) as u32;
-                        let bottom = (a.bottom() * sy).round().clamp(0.0, height as f32) as u32;
-                        if right <= left || bottom <= top {
-                            continue;
-                        }
-                        (x, y, w, h) = (left, top, right - left, bottom - top);
-                    }
-                    pass.set_scissor_rect(x, y, w, h);
-                    pass.set_bind_group(0, self.light_bind.as_ref().unwrap(), &[*offset]);
-                    pass.draw(0..3, 0..1);
+            self.draw_fills(&mut pass, &fill_offsets, &scene_bloom, width, height, logical);
+        }
+        self.finish(encoder, screenshot, width, height);
+        instances.clear();
+        batches.clear();
+        self.instances = instances;
+        self.batches = batches;
+    }
+
+    fn fill_offsets(&self, fills: &[Fill]) -> Vec<(u32, Option<Rect>)> {
+        fills
+            .iter()
+            .map(|f| {
+                let c = to_linear(f.tint);
+                (self.param([c.r, c.g, c.b, c.a, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), f.area)
+            })
+            .collect()
+    }
+
+    /// The fades and fills, over the screen (scissored to their areas).
+    fn draw_fills(&self, pass: &mut wgpu::RenderPass<'_>, fills: &[(u32, Option<Rect>)], images: &wgpu::BindGroup, width: u32, height: u32, logical: Vec2) {
+        if fills.is_empty() {
+            return;
+        }
+        pass.set_pipeline(&self.pipelines.fill);
+        pass.set_bind_group(1, images, &[]);
+        let (sx, sy) = (width as f32 / logical.x.max(1.0), height as f32 / logical.y.max(1.0));
+        for (offset, area) in fills {
+            let (mut x, mut y, mut w, mut h) = (0, 0, width, height);
+            if let Some(a) = area {
+                let left = (a.x * sx).round().clamp(0.0, width as f32) as u32;
+                let top = (a.y * sy).round().clamp(0.0, height as f32) as u32;
+                let right = (a.right() * sx).round().clamp(0.0, width as f32) as u32;
+                let bottom = (a.bottom() * sy).round().clamp(0.0, height as f32) as u32;
+                if right <= left || bottom <= top {
+                    continue;
                 }
+                (x, y, w, h) = (left, top, right - left, bottom - top);
+            }
+            pass.set_scissor_rect(x, y, w, h);
+            pass.set_bind_group(0, self.light_bind.as_ref().unwrap(), &[*offset]);
+            pass.draw(0..3, 0..1);
+        }
+        pass.set_scissor_rect(0, 0, width, height);
+    }
+
+    /// A CustomRenderer's frame into the screen target, then the fades on top.
+    #[allow(clippy::too_many_arguments)]
+    fn end_custom_frame(&mut self, mut encoder: wgpu::CommandEncoder, batches: &[SpriteBatch], sprite_offset: u32, fills: &[Fill], screenshot: Option<PathBuf>, width: u32, height: u32) {
+        let fill_offsets = self.fill_offsets(fills);
+        {
+            let screen = self.screen.as_ref().unwrap();
+            super::gpu::render_custom(self, &mut encoder, (&screen.texture, &screen.view), batches, sprite_offset);
+        }
+        if !fill_offsets.is_empty() {
+            let images = self.image_bind(&self.flat_normals.clone());
+            if let Some(images) = images {
+                let screen = self.screen.as_ref().unwrap();
+                let mut pass = begin_pass(&mut encoder, &[&screen.view], wgpu::LoadOp::Load);
+                self.draw_fills(&mut pass, &fill_offsets, &images, width, height, crate::screen::size());
             }
         }
-        // The screenshot, and the frame a slide pushes away.
+        self.finish(encoder, screenshot, width, height);
+    }
+
+    /// Screenshot, slide snapshot, present and submit.
+    fn finish(&mut self, mut encoder: wgpu::CommandEncoder, screenshot: Option<PathBuf>, width: u32, height: u32) {
         let download = screenshot.map(|path| (path, self.start_download(&mut encoder, width, height)));
         if crate::scenes::detail::snapshot_wanted() {
             let mut slide = self.slide.take();
@@ -789,6 +855,7 @@ impl Renderer {
             self.present(&mut encoder, &view, width, height);
         }
         self.queue.write_buffer(&self.params, 0, &self.params_data.borrow());
+        super::gpu::finish_frame();
         self.queue.submit([encoder.finish()]);
         if let Some(frame) = frame {
             self.queue.present(frame);
@@ -796,10 +863,22 @@ impl Renderer {
         if let Some((path, buffer)) = download {
             self.finish_download(buffer, width, height, &path);
         }
-        instances.clear();
-        batches.clear();
-        self.instances = instances;
-        self.batches = batches;
+    }
+
+    /// Frame::draw_2d: this frame's sprites into a CustomRenderer's pass, unlit.
+    pub(crate) fn draw_sprites_2d(&self, pass: &mut wgpu::RenderPass<'_>, hdr: bool, layers: &[Layer], batches: &[SpriteBatch], offset: u32) {
+        if hdr {
+            self.draw_batches(pass, &self.pipelines.scene, Some(&self.pipelines.glow), layers, batches, offset);
+        } else {
+            self.draw_batches(pass, &self.pipelines.hud, Some(&self.pipelines.hud_glow), layers, batches, offset);
+        }
+    }
+
+    /// The view of a texture on the GPU (uploading it first), for Frame::bind_texture.
+    pub(crate) fn texture_view(&self, texture: &Texture) -> Option<wgpu::TextureView> {
+        let data = texture.0.as_ref()?;
+        self.upload(data);
+        data.gpu.borrow().as_ref().map(|g| g.view.clone())
     }
 
     /// Scales the screen target into the window, black around it. During a slide the new frame and the held
@@ -945,7 +1024,9 @@ fn begin_pass<'a>(encoder: &'a mut wgpu::CommandEncoder, views: &[&wgpu::Texture
 pub(crate) fn start(window: Arc<winit::window::Window>, vsync: bool, linear: bool) -> bool {
     match Renderer::new(window, vsync, linear) {
         Some(r) => {
+            super::gpu::attach(Some((&r.device, &r.queue, r.linear)));
             RENDERER.with(|slot| *slot.borrow_mut() = Some(r));
+            super::gpu::started();
             true
         }
         None => false,
@@ -953,6 +1034,8 @@ pub(crate) fn start(window: Arc<winit::window::Window>, vsync: bool, linear: boo
 }
 
 pub(crate) fn stop() {
+    super::gpu::stopping();
+    super::gpu::attach(None);
     RENDERER.with(|slot| {
         if let Some(r) = slot.borrow_mut().take() {
             let _ = r.device.poll(wgpu::PollType::wait_indefinitely());
