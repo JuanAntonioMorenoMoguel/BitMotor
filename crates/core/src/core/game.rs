@@ -34,6 +34,10 @@ pub struct Config {
     pub window_height: u32,
     /// With width/height: grow the image only by whole steps (x2, x3...) so every pixel keeps the same size.
     pub integer_scaling: bool,
+    /// With a CustomRenderer: Frame::screen and the targets that follow the screen are as big as the logical
+    /// screen is in the window (screen::pixel_size), not width x height, so shapes drawn by shaders stay sharp
+    /// at any window size. Positions stay logical. BitMotor's 2D renderer always draws at width x height.
+    pub native_resolution: bool,
     /// Blends and lights in linear light. Colours, textures and Color values stay sRGB as they are authored.
     pub linear_color: bool,
     pub fullscreen: bool,
@@ -55,6 +59,7 @@ impl Default for Config {
             window_width: 1280,
             window_height: 720,
             integer_scaling: true,
+            native_resolution: false,
             linear_color: false,
             fullscreen: false,
             vsync: true,
@@ -165,6 +170,7 @@ impl<G: Game> App<G> {
             crate::math::Vec2::new(self.config.width as f32, self.config.height as f32),
             self.config.integer_scaling,
         );
+        crate::screen::set_native_resolution(self.config.native_resolution);
         if !crate::render::renderer::start(window.clone(), settings.v_sync, self.config.linear_color) {
             crate::window::attach(None, settings.v_sync);
             return false;
