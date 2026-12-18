@@ -14,11 +14,16 @@ use std::path::Path;
 thread_local! {
     static LOGICAL: Cell<Vec2> = const { Cell::new(Vec2::ZERO) };
     static INTEGER: Cell<bool> = const { Cell::new(true) };
+    static NATIVE: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(crate) fn set_logical(size: Vec2, integer: bool) {
     LOGICAL.with(|l| l.set(Vec2::new(size.x.max(0.0), size.y.max(0.0))));
     INTEGER.with(|i| i.set(integer));
+}
+
+pub(crate) fn set_native_resolution(native: bool) {
+    NATIVE.with(|n| n.set(native));
 }
 
 /// The logical size; the window's size in pixels when there is no logical resolution.
@@ -65,9 +70,18 @@ pub fn screenshot(path: Option<&Path>) {
     crate::render::renderer::request_screenshot(crate::data::save_file_path(file));
 }
 
-/// The size in pixels of the image the game draws.
+/// The size in pixels of the image the game draws: size(), or with Config::native_resolution (and a
+/// CustomRenderer) the size the logical screen has in the window.
 pub fn pixel_size() -> Vec2 {
-    size()
+    let logical = size();
+    if !NATIVE.with(Cell::get) || !crate::render::gpu::has_custom_renderer() {
+        return logical;
+    }
+    let view = viewport();
+    if view.width < 1.0 || view.height < 1.0 {
+        return logical; // no window, or minimised
+    }
+    Vec2::new(view.width.round(), view.height.round())
 }
 
 /// Where a logical screen sits inside a window of that size.
