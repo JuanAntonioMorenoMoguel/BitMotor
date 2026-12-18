@@ -2,9 +2,9 @@
 
 Una canción para el sintetizador de BitMotor. La guarda BitMusic, que también importará y exportará otros
 formatos, y la reproduce `Music::Play("cancion.bitmusic")`. BitMotor la lee y la escribe con `Song::Load`,
-`Song::Parse` y `Song::Save` (`include/BitMotor/Audio/Music.h`).
+`Song::Parse` y `Song::Save`.
 
-El código que la hace sonar está en `src/Audio/Song.cpp` y `src/Audio/Effects.h`. Este documento y esos
+El código que la hace sonar está en `crates/audio/src/song.rs` y `crates/audio/src/effects.rs`. Este documento y esos
 ficheros tienen que decir lo mismo.
 
 La versión 2 añade a los instrumentos un filtro resonante, unísono, vibrato, glide, muestras y envíos a

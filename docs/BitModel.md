@@ -1,7 +1,7 @@
 # Formato BitModel (`.bitmodel`), versión 2
 
-Un modelo 3D low-poly para el 3D básico de BitMotor. Lo exporta BitModel y lo carga `Model::Load("robot.bitmodel")`
-(`include/BitMotor/Render/Model.h`). El código que lo lee y lo escribe está en `src/Render/ModelFile.cpp`. Este
+Un modelo 3D low-poly para el 3D básico de BitMotor. Lo exporta BitModel y lo carga `Model::load("robot.bitmodel")`.
+El código que lo lee y lo escribe está en `crates/core/src/render/model/file.rs`. Este
 documento y ese fichero tienen que decir lo mismo.
 
 Lo que el 3D de BitMotor dibuja en esta versión: mallas de triángulos con posición, normal, UV y color por vértice;

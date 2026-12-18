@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Size and coupling of the code: lines per module, links between modules and external dependencies.
 
-    python3 bench/metrics.py cpp    [--out results/metrics-cpp.json]
+    python3 bench/metrics.py cpp    [--out results/metrics-cpp.json]   (on a checkout of the cpp-final tag)
     python3 bench/metrics.py rust   [--out results/metrics-rust.json]
 
 Lines count non-empty lines that are not only a comment. A link between modules is a module whose code
@@ -55,9 +55,7 @@ def cpp():
 
 def rust():
     modules, links = {}, {}
-    crates = os.path.join(ROOT, "rust", "crates")
-    if not os.path.isdir(crates):
-        crates = os.path.join(ROOT, "crates")
+    crates = os.path.join(ROOT, "crates")
     names = sorted(os.listdir(crates))
     for name in names:
         src = os.path.join(crates, name, "src")

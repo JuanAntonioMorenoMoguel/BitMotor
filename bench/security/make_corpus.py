@@ -46,7 +46,7 @@ def seeds():
         folder = os.path.join(SEEDS, target)
         if os.path.isdir(folder):
             s[target] += [read(os.path.join(folder, n)) for n in sorted(os.listdir(folder))]
-    ex = os.path.join(ROOT, "examples")
+    ex = os.path.join(ROOT, "crates", "bitmotor", "examples")
     s["data"] += [read(os.path.join(ex, "lang", "en.json")), read(os.path.join(ex, "04_Sprites", "Assets", "atlas.json"))]
     s["song"] += [read(os.path.join(ex, "09_Audio", "Assets", "song.bitmusic"))]
     s["notes"] += [b"C4:0.5", b"off", b"C4+E4+G4 vol>0", b"F#3", b"61.5", b"Bb2:0.25 pan<1"]

@@ -1,11 +1,11 @@
 [package]
 name = "bitmotor-bench"
-description = "BitMotor benchmarks: the same scenarios as bench/cpp, for bench/compare.py"
+description = "BitMotor benchmarks: the same scenarios as bench/cpp (tag cpp-final), for bench/compare.py"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish = false
-workspace = "../../rust"
+workspace = "../.."
 
 [dependencies]
 bitmotor-core = { workspace = true, features = ["render", "3d"] }
