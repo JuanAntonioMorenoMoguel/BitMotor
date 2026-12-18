@@ -11,9 +11,9 @@ publish = false
 [dependencies]
 libfuzzer-sys = "0.4"
 serde = { version = "1", features = ["derive"] }
-bitmotor-core = { path = "../../../rust/crates/core", default-features = false, features = ["render", "3d"] }
-bitmotor-ui = { path = "../../../rust/crates/ui" }
-bitmotor-audio = { path = "../../../rust/crates/audio", default-features = false }
+bitmotor-core = { path = "../../../crates/core", default-features = false, features = ["render", "3d"] }
+bitmotor-ui = { path = "../../../crates/ui" }
+bitmotor-audio = { path = "../../../crates/audio", default-features = false }
 
 [profile.release]
 debug = 1

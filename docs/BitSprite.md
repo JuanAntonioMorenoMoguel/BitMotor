@@ -3,7 +3,8 @@
 Un sprite tal como lo edita BitSprite: capas de píxeles y de piezas, frames, celdas y etiquetas de animación,
 como en un editor de pixel art. Un fichero es **un sprite** (un personaje, un objeto, un tileset). BitMotor lo
 lee, lo escribe, lo hornea y lo empaqueta con `SpriteFile` y `PackSprites`
-(`include/BitMotor/Render/SpriteFile.h`). El código está en `src/Render/SpriteFile.cpp`, y este documento y ese
+(`crates/core/src/render/sprite_file.rs`; en la versión C++, la etiqueta `cpp-final`, era `SpriteFile.cpp`).
+Este documento y ese
 fichero tienen que decir lo mismo.
 
 Los juegos no suelen tocarlo directamente:
