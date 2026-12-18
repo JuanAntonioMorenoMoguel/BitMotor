@@ -1,0 +1,22 @@
+# Fuzz targets (libFuzzer) for every reader of files that come from outside: the same targets, with the same
+# names, as bench/security/cpp. Its own workspace: it is built with coverage instrumentation (build.sh).
+[package]
+name = "bitmotor-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+serde = { version = "1", features = ["derive"] }
+bitmotor-core = { path = "../../../rust/crates/core", default-features = false, features = ["render", "3d"] }
+bitmotor-ui = { path = "../../../rust/crates/ui" }
+bitmotor-audio = { path = "../../../rust/crates/audio", default-features = false }
+
+[profile.release]
+debug = 1
+# Arithmetic that overflows is a failure too, as UBSan does for C++.
+overflow-checks = true
+debug-assertions = true

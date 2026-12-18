@@ -13,18 +13,21 @@ pub struct Random {
 }
 
 impl Default for Random {
+    #[inline]
     fn default() -> Self {
         Self::new(0x853c49e6748fea9b)
     }
 }
 
 impl Random {
+    #[inline]
     pub fn new(seed: u64) -> Self {
         let mut r = Self { state: 0, increment: 0 };
         r.seed(seed, 0xda3e39cb94b95bdb);
         r
     }
     /// Restarts the sequence. Different `stream` values give independent sequences for the same seed.
+    #[inline]
     pub fn seed(&mut self, seed: u64, stream: u64) {
         self.state = 0;
         self.increment = (stream << 1) | 1;
@@ -52,6 +55,7 @@ impl Random {
         low + (high - low) * self.unit()
     }
     /// Uniform integer in [low, high], both included, without modulo bias.
+    #[inline]
     pub fn int(&mut self, low: i32, high: i32) -> i32 {
         if high <= low {
             return low;
@@ -68,22 +72,27 @@ impl Random {
         (low as i64 + (value % range) as i64) as i32
     }
     /// true with probability `probability` (0..1).
+    #[inline]
     pub fn chance(&mut self, probability: f32) -> bool {
         self.unit() < probability
     }
     /// Random direction of length 1.
+    #[inline]
     pub fn direction(&mut self) -> Vec2 {
         Vec2::from_angle(self.range(0.0, TAU), 1.0)
     }
     /// Uniform point inside a circle of the given radius centred on 0.
+    #[inline]
     pub fn in_circle(&mut self, radius: f32) -> Vec2 {
         self.direction() * (self.unit().sqrt() * radius)
     }
     /// A random index in 0..count (count > 0).
+    #[inline]
     pub fn index(&mut self, count: usize) -> usize {
         self.int(0, count as i32 - 1) as usize
     }
     /// A random element. None if the slice is empty.
+    #[inline]
     pub fn pick<'a, T>(&mut self, items: &'a [T]) -> Option<&'a T> {
         if items.is_empty() {
             None
@@ -92,6 +101,7 @@ impl Random {
         }
     }
     /// Shuffles in place (Fisher-Yates).
+    #[inline]
     pub fn shuffle<T>(&mut self, items: &mut [T]) {
         for i in (2..=items.len()).rev() {
             let j = self.index(i);

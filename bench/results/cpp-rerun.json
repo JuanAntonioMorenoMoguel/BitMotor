@@ -1,0 +1,28 @@
+{
+  "language": "cpp",
+  "reps": 9,
+  "runs": 3,
+  "results": [
+    {"name": "math.vec2", "ops": 10000000, "median_ns": 21.111, "p95_ns": 21.420, "best_ns": 20.940},
+    {"name": "math.mat4_mul", "ops": 1000000, "median_ns": 17.463, "p95_ns": 18.599, "best_ns": 14.657},
+    {"name": "math.mat4_inverse", "ops": 1000000, "median_ns": 64.312, "p95_ns": 66.823, "best_ns": 58.335},
+    {"name": "math.random", "ops": 10000000, "median_ns": 3.198, "p95_ns": 3.239, "best_ns": 2.979},
+    {"name": "math.noise", "ops": 10000000, "median_ns": 11.231, "p95_ns": 11.579, "best_ns": 10.822},
+    {"name": "math.ease", "ops": 10000000, "median_ns": 9.194, "p95_ns": 11.052, "best_ns": 7.145},
+    {"name": "events.emit", "ops": 100000, "median_ns": 567.976, "p95_ns": 637.455, "best_ns": 489.189},
+    {"name": "events.subscribe", "ops": 100000, "median_ns": 38.750, "p95_ns": 40.839, "best_ns": 28.143},
+    {"name": "services.get", "ops": 10000000, "median_ns": 1.767, "p95_ns": 2.465, "best_ns": 1.616},
+    {"name": "tasks.tween", "ops": 600, "median_ns": 128552.958, "p95_ns": 143144.450, "best_ns": 96472.927},
+    {"name": "scenes.push_pop", "ops": 10000, "median_ns": 237.599, "p95_ns": 293.592, "best_ns": 222.175},
+    {"name": "data.to_json", "ops": 10000, "median_ns": 4887.696, "p95_ns": 5727.746, "best_ns": 3811.343},
+    {"name": "data.from_json", "ops": 10000, "median_ns": 3847.468, "p95_ns": 6067.206, "best_ns": 3734.031},
+    {"name": "sprites.build", "ops": 100000, "median_ns": 22.156, "p95_ns": 23.656, "best_ns": 21.420},
+    {"name": "particles.update", "ops": 6000000, "median_ns": 5.009, "p95_ns": 5.283, "best_ns": 4.890},
+    {"name": "model.parse", "ops": 100, "median_ns": 123608.530, "p95_ns": 178026.070, "best_ns": 116813.580},
+    {"name": "text.layout", "ops": 10000, "median_ns": 10426.562, "p95_ns": 17023.131, "best_ns": 9434.518},
+    {"name": "text.bake_ttf", "ops": 20, "median_ns": 821980.800, "p95_ns": 951931.750, "best_ns": 803671.400},
+    {"name": "audio.mix", "ops": 480000, "median_ns": 813.752, "p95_ns": 825.731, "best_ns": 775.068},
+    {"name": "audio.decode_ogg", "ops": 50, "median_ns": 825600.600, "p95_ns": 927707.820, "best_ns": 605999.760},
+    {"name": "audio.song_render", "ops": 1440000, "median_ns": 60.998, "p95_ns": 67.875, "best_ns": 51.344}
+  ]
+}

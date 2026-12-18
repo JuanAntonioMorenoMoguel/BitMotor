@@ -89,11 +89,7 @@ pub fn save_image(image: &Image, path: impl AsRef<Path>) -> bool {
         crate::error!("Cannot encode the image {}: wrong size", path.display());
         return false;
     };
-    let result = if bmp {
-        image::DynamicImage::ImageRgba8(buffer).to_rgb8().write_to(&mut bytes, format)
-    } else {
-        buffer.write_to(&mut bytes, format)
-    };
+    let result = buffer.write_to(&mut bytes, format);
     if let Err(e) = result {
         crate::error!("Cannot encode the image {}: {e}", path.display());
         return false;
@@ -163,10 +159,9 @@ impl Texture {
     pub fn set_normals(&self, normals: &Texture) {
         if let Some(d) = &self.0 {
             *d.normals.borrow_mut() = normals.clone();
-            *d.gpu.borrow_mut() = d.gpu.borrow_mut().take().map(|mut g| {
+            if let Some(g) = d.gpu.borrow_mut().as_mut() {
                 g.bind = None;
-                g
-            });
+            }
         }
     }
     pub fn normals(&self) -> Texture {
@@ -175,6 +170,10 @@ impl Texture {
     /// The whole image as a Region, with its pivot at `pivot` (in pixels).
     pub fn full(&self, pivot: Vec2) -> Region {
         Region { source: self.clone(), area: Rect::new(0.0, 0.0, self.width() as f32, self.height() as f32), pivot, ..Default::default() }
+    }
+    /// The rectangle `area` of the image as a Region (pivot at its top-left corner).
+    pub fn region(&self, area: Rect) -> Region {
+        Region { source: self.clone(), area, ..Default::default() }
     }
     pub(crate) fn key(&self) -> usize {
         self.0.as_ref().map_or(0, |d| Rc::as_ptr(d) as usize)
@@ -209,4 +208,23 @@ impl Region {
     pub fn is_some(&self) -> bool {
         self.source.is_some() && self.area.width > 0.0 && self.area.height > 0.0
     }
+}
+
+/// The next mipmap level of RGBA8 pixels: each pixel the average of the 2x2 below it (the last row or
+/// column repeats when a side is odd), rounded to nearest.
+pub(crate) fn half_size(pixels: &[u8], width: u32, height: u32) -> (Vec<u8>, u32, u32) {
+    let (w, h) = ((width / 2).max(1), (height / 2).max(1));
+    let (width, height) = (width as usize, height as usize);
+    let mut out = Vec::with_capacity(w as usize * h as usize * 4);
+    for y in 0..h as usize {
+        let (y0, y1) = ((2 * y).min(height - 1), (2 * y + 1).min(height - 1));
+        for x in 0..w as usize {
+            let (x0, x1) = ((2 * x).min(width - 1), (2 * x + 1).min(width - 1));
+            for c in 0..4 {
+                let at = |x: usize, y: usize| pixels[(y * width + x) * 4 + c] as u32;
+                out.push(((at(x0, y0) + at(x1, y0) + at(x0, y1) + at(x1, y1) + 2) / 4) as u8);
+            }
+        }
+    }
+    (out, w, h)
 }

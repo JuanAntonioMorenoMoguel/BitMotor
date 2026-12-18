@@ -61,9 +61,11 @@ macro_rules! vector {
 
         // Saved as a JSON list [x, y, ...], like the C++ version.
         impl Serialize for $name {
+            #[inline]
             fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> { self.to_array().serialize(s) }
         }
         impl<'de> Deserialize<'de> for $name {
+            #[inline]
             fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 <[f32; $n]>::deserialize(d).map(Self::from_array)
             }

@@ -1,0 +1,47 @@
+[package]
+name = "bitmotor"
+description = "BitMotor: a library to make simple games. The facade over the bitmotor-* crates."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["ui", "audio", "platform", "device", "debug"]
+# Text and the immediate-mode UI (with its JavaFX-like look).
+ui = ["dep:bitmotor-ui"]
+# Sounds, music and the .bitmusic synthesizer.
+audio = ["dep:bitmotor-audio"]
+# The sound card; without it audio plays in silence.
+device = ["audio", "bitmotor-audio?/device"]
+# Achievements, statistics, leaderboards and DLC.
+platform = ["dep:bitmotor-platform"]
+# 3D models (.bitmodel, glTF, OBJ) and their renderer.
+3d = ["bitmotor-core/3d"]
+# The debug panel (F1 or --debug) with egui; `bitmotor::egui` is the egui it uses.
+debug = ["bitmotor-core/debug"]
+
+[dependencies]
+bitmotor-core = { workspace = true, features = ["render"] }
+bitmotor-ui = { workspace = true, optional = true }
+bitmotor-audio = { workspace = true, optional = true, features = ["game"] }
+bitmotor-platform = { workspace = true, optional = true, features = ["game"] }
+
+[lib]
+doctest = false
+
+[dev-dependencies]
+serde.workspace = true
+bytemuck = { version = "1", features = ["derive"] }
+
+[[example]]
+name = "12_3d"
+required-features = ["3d"]
+
+[[example]]
+name = "15_modeling"
+required-features = ["3d"]
+
+[[example]]
+name = "16_materials"
+required-features = ["3d"]

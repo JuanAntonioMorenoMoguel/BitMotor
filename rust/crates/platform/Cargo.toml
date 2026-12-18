@@ -1,0 +1,20 @@
+[package]
+name = "bitmotor-platform"
+description = "BitMotor: achievements, statistics, leaderboards and DLC (local for now; a store plugs in behind the same calls)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["game"]
+# The platform module for the game loop (install): needs the core's window and loop.
+game = ["bitmotor-core/render"]
+
+[dependencies]
+bitmotor-core = { workspace = true }
+serde.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[lib]
+doctest = false

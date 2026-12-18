@@ -6,19 +6,19 @@
 #     bitmotor           Facade: re-exports them by feature, plus `prelude`
 [workspace]
 resolver = "2"
-members = ["crates/core"]
+members = ["crates/core", "crates/ui", "crates/audio", "crates/platform", "crates/bitmotor", "../bench/rust"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.87"
 publish = false
 
 [workspace.dependencies]
 bitmotor-core = { path = "crates/core", default-features = false }
 bitmotor-ui = { path = "crates/ui" }
-bitmotor-audio = { path = "crates/audio" }
-bitmotor-platform = { path = "crates/platform" }
+bitmotor-audio = { path = "crates/audio", default-features = false }
+bitmotor-platform = { path = "crates/platform", default-features = false }
 bitmotor = { path = "crates/bitmotor" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

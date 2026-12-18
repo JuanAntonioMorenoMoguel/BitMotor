@@ -1,0 +1,24 @@
+[package]
+name = "bitmotor-audio"
+description = "BitMotor: sounds, music (WAV, FLAC, MP3, OGG and .bitmusic songs), the synthesizer and the mixer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["device", "game"]
+# The audio module for the game loop (install): needs the core's window and loop.
+game = ["bitmotor-core/render"]
+# The sound card (cpal). Without it everything mixes in silence (servers, tests, tools).
+device = ["dep:cpal"]
+
+[dependencies]
+bitmotor-core = { workspace = true }
+serde.workspace = true
+serde_json.workspace = true
+symphonia = { version = "0.5", default-features = false, features = ["wav", "pcm", "flac", "mp3", "ogg", "vorbis", "adpcm"] }
+cpal = { version = "0.15", optional = true }
+
+[lib]
+doctest = false

@@ -16,22 +16,27 @@ pub struct Color {
 }
 
 impl Default for Color {
+    #[inline]
     fn default() -> Self {
         Color::new(0.0, 0.0, 0.0, 1.0)
     }
 }
 
 impl Color {
+    #[inline]
     pub const fn new(r: f32, g: f32, b: f32, a: f32) -> Self {
         Self { r, g, b, a }
     }
+    #[inline]
     pub const fn rgb(r: f32, g: f32, b: f32) -> Self {
         Self { r, g, b, a: 1.0 }
     }
     /// 0xRRGGBB, as in image editors: Color::hex(0xFF8800).
+    #[inline]
     pub const fn hex(rgb: u32) -> Self {
         Self::hex_alpha(rgb, 1.0)
     }
+    #[inline]
     pub const fn hex_alpha(rgb: u32, alpha: f32) -> Self {
         Self {
             r: ((rgb >> 16) & 0xFF) as f32 / 255.0,
@@ -41,6 +46,7 @@ impl Color {
         }
     }
     /// Text form, for data files: "#RRGGBB" or "#RRGGBBAA" ('#' optional, upper or lower case).
+    #[inline]
     pub fn parse(text: &str) -> Option<Color> {
         let digits = text.strip_prefix('#').unwrap_or(text);
         if !(digits.len() == 6 || digits.len() == 8) || !digits.is_ascii() {
@@ -53,6 +59,7 @@ impl Color {
         Some(Self::bytes(bytes[0], bytes[1], bytes[2], bytes[3]))
     }
     /// Like parse, but invalid text logs a warning and gives magenta, so the mistake is visible on screen.
+    #[inline]
     pub fn hex_text(text: &str) -> Color {
         Self::parse(text).unwrap_or_else(|| {
             crate::warn!("'{text}' is not a colour: use \"#RRGGBB\" or \"#RRGGBBAA\"");
@@ -60,40 +67,49 @@ impl Color {
         })
     }
     /// Bytes in 0..255.
+    #[inline]
     pub const fn bytes(r: u8, g: u8, b: u8, a: u8) -> Self {
         Self { r: r as f32 / 255.0, g: g as f32 / 255.0, b: b as f32 / 255.0, a: a as f32 / 255.0 }
     }
+    #[inline]
     pub const fn with_alpha(self, alpha: f32) -> Self {
         Self { a: alpha, ..self }
     }
     /// Mixes towards white by `amount` in [0, 1]. Alpha does not change.
+    #[inline]
     pub fn lighter(self, amount: f32) -> Self {
         Self::new(self.r + (1.0 - self.r) * amount, self.g + (1.0 - self.g) * amount, self.b + (1.0 - self.b) * amount, self.a)
     }
     /// Mixes towards black by `amount` in [0, 1]. Alpha does not change.
+    #[inline]
     pub fn darker(self, amount: f32) -> Self {
         Self::new(self.r * (1.0 - amount), self.g * (1.0 - amount), self.b * (1.0 - amount), self.a)
     }
     /// This colour when t = 0, `other` when t = 1 (all four channels).
+    #[inline]
     pub fn lerp(self, o: Color, t: f32) -> Self {
         Self::new(self.r + (o.r - self.r) * t, self.g + (o.g - self.g) * t, self.b + (o.b - self.b) * t, self.a + (o.a - self.a) * t)
     }
     /// "#RRGGBBAA" with each channel clamped to [0, 1] and rounded.
+    #[inline]
     pub fn to_hex(self) -> String {
         let b = |c: f32| (crate::math::clamp(c, 0.0, 1.0) * 255.0).round() as u8;
         format!("#{:02X}{:02X}{:02X}{:02X}", b(self.r), b(self.g), b(self.b), b(self.a))
     }
     /// sRGB channel to linear light.
+    #[inline]
     pub fn to_linear(self) -> Self {
         let f = |c: f32| if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) };
         Self::new(f(self.r), f(self.g), f(self.b), self.a)
     }
+    #[inline]
     pub fn to_array(self) -> [f32; 4] {
         [self.r, self.g, self.b, self.a]
     }
 }
 
 impl Lerp for Color {
+    #[inline]
     fn lerp(a: Color, b: Color, t: f32) -> Color {
         a.lerp(b, t)
     }
@@ -101,12 +117,14 @@ impl Lerp for Color {
 
 // Saved as "#RRGGBBAA" (also read from "#RRGGBB" or a list [r, g, b] / [r, g, b, a] of 0..1 floats), like the C++ Data.
 impl Serialize for Color {
+    #[inline]
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         self.to_hex().serialize(s)
     }
 }
 
 impl<'de> Deserialize<'de> for Color {
+    #[inline]
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         #[serde(untagged)]

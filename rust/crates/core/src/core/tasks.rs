@@ -358,8 +358,11 @@ impl TaskList {
     }
     /// Advances every task by `dt`. Tasks started during it begin on the next call.
     pub fn update(&self, dt: f32) {
-        let snapshot: Vec<Rc<TaskState>> = self.running.borrow().clone();
-        for state in snapshot {
+        // By index, without a copy of the list: tasks started during it go to the end and wait for the next
+        // call; nothing is removed until the end (clear empties it, which ends the loop).
+        let count = self.running.borrow().len();
+        for i in 0..count {
+            let Some(state) = self.running.borrow().get(i).cloned() else { break };
             if state.finished.get() {
                 continue;
             }

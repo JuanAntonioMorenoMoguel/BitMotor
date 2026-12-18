@@ -19,6 +19,7 @@ pub struct Quat {
 }
 
 impl Default for Quat {
+    #[inline]
     fn default() -> Self {
         Self::IDENTITY
     }
@@ -27,22 +28,26 @@ impl Default for Quat {
 impl Quat {
     pub const IDENTITY: Quat = Quat { x: 0.0, y: 0.0, z: 0.0, w: 1.0 };
 
+    #[inline]
     pub const fn new(x: f32, y: f32, z: f32, w: f32) -> Self {
         Self { x, y, z, w }
     }
     /// `angle` radians around `axis` (any length but zero), counter-clockwise looking down the axis.
+    #[inline]
     pub fn from_axis_angle(axis: Vec3, angle: f32) -> Quat {
         let a = axis.normalize();
         let s = (angle * 0.5).sin();
         Quat::new(a.x * s, a.y * s, a.z * s, (angle * 0.5).cos())
     }
     /// Radians around X (pitch), then Y (yaw), then Z (roll), as euler(pitch, yaw, roll) = Y * X * Z.
+    #[inline]
     pub fn from_euler(pitch: f32, yaw: f32, roll: f32) -> Quat {
         Self::from_axis_angle(Vec3::new(0.0, 1.0, 0.0), yaw)
             * Self::from_axis_angle(Vec3::new(1.0, 0.0, 0.0), pitch)
             * Self::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), roll)
     }
     /// The rotation that turns -Z (forward) towards `direction`, keeping `up` as close to up as it can.
+    #[inline]
     pub fn look_rotation(direction: Vec3, up: Vec3) -> Quat {
         let back = (-direction).normalize();
         if back.length() < 1e-6 {
@@ -71,6 +76,7 @@ impl Quat {
         q.normalized()
     }
     /// The shortest way from `a` to `b`, at `t` (0..1).
+    #[inline]
     pub fn slerp(a: Quat, mut b: Quat, t: f32) -> Quat {
         let mut cosine = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
         if cosine < 0.0 {
@@ -87,9 +93,11 @@ impl Quat {
         Quat::new(a.x * wa + b.x * wb, a.y * wa + b.y * wb, a.z * wa + b.z * wb, a.w * wa + b.w * wb).normalized()
     }
     /// The inverse of a unit quaternion.
+    #[inline]
     pub fn conjugate(self) -> Quat {
         Quat::new(-self.x, -self.y, -self.z, self.w)
     }
+    #[inline]
     pub fn normalized(self) -> Quat {
         let length = (self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w).sqrt();
         if length < 1e-9 {
@@ -101,6 +109,7 @@ impl Quat {
 
 impl Mul for Quat {
     type Output = Quat;
+    #[inline]
     fn mul(self, o: Quat) -> Quat {
         let Quat { x, y, z, w } = self;
         Quat::new(
@@ -115,6 +124,7 @@ impl Mul for Quat {
 impl Mul<Vec3> for Quat {
     type Output = Vec3;
     /// `v` rotated.
+    #[inline]
     fn mul(self, v: Vec3) -> Vec3 {
         let u = Vec3::new(self.x, self.y, self.z);
         let t = u.cross(v) * 2.0;
@@ -129,6 +139,7 @@ pub struct Mat4 {
 }
 
 impl Default for Mat4 {
+    #[inline]
     fn default() -> Self {
         Self::IDENTITY
     }
@@ -145,6 +156,7 @@ impl Mat4 {
     pub fn at_mut(&mut self, row: usize, column: usize) -> &mut f32 {
         &mut self.m[column * 4 + row]
     }
+    #[inline]
     pub fn translate(offset: Vec3) -> Mat4 {
         let mut r = Self::IDENTITY;
         r.m[12] = offset.x;
@@ -152,6 +164,7 @@ impl Mat4 {
         r.m[14] = offset.z;
         r
     }
+    #[inline]
     pub fn scale(factor: Vec3) -> Mat4 {
         let mut r = Self::IDENTITY;
         r.m[0] = factor.x;
@@ -160,6 +173,7 @@ impl Mat4 {
         r
     }
     /// Rotation around Z: the only one 2D needs.
+    #[inline]
     pub fn rotate_z(angle: f32) -> Mat4 {
         let (s, c) = angle.sin_cos();
         let mut r = Self::IDENTITY;
@@ -169,6 +183,7 @@ impl Mat4 {
         r.m[5] = c;
         r
     }
+    #[inline]
     pub fn rotate_x(angle: f32) -> Mat4 {
         let (s, c) = angle.sin_cos();
         let mut r = Self::IDENTITY;
@@ -178,6 +193,7 @@ impl Mat4 {
         r.m[10] = c;
         r
     }
+    #[inline]
     pub fn rotate_y(angle: f32) -> Mat4 {
         let (s, c) = angle.sin_cos();
         let mut r = Self::IDENTITY;
@@ -187,6 +203,7 @@ impl Mat4 {
         r.m[10] = c;
         r
     }
+    #[inline]
     pub fn rotate(q: Quat) -> Mat4 {
         let Quat { x, y, z, w } = q.normalized();
         let mut r = Self::IDENTITY;
@@ -202,6 +219,7 @@ impl Mat4 {
         r
     }
     /// Scale, then rotate, then move: where an object is.
+    #[inline]
     pub fn transform(position: Vec3, rotation: Quat, scale: Vec3) -> Mat4 {
         let mut r = Self::rotate(rotation);
         for row in 0..3 {
@@ -215,6 +233,7 @@ impl Mat4 {
         r
     }
     /// Perspective projection to clip space with depth in [0, 1], `fov_y` radians from top to bottom.
+    #[inline]
     pub fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
         let f = 1.0 / (fov_y * 0.5).tan();
         let mut r = Self::IDENTITY;
@@ -227,6 +246,7 @@ impl Mat4 {
         r
     }
     /// The view matrix of a camera at `eye` looking at `target`.
+    #[inline]
     pub fn look_at(eye: Vec3, target: Vec3, up: Vec3) -> Mat4 {
         let forward = (target - eye).normalize();
         let mut right = forward.cross(up).normalize();
@@ -251,6 +271,7 @@ impl Mat4 {
     }
     /// Orthographic projection to clip space with depth in [0, 1].
     /// ortho(0, width, height, 0, -1, 1) gives pixel coordinates with +Y down.
+    #[inline]
     pub fn ortho(left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32) -> Mat4 {
         let mut r = Self::IDENTITY;
         r.m[0] = 2.0 / (right - left);
@@ -262,6 +283,7 @@ impl Mat4 {
         r
     }
     /// Transforms a point (w = 1) and divides by w.
+    #[inline]
     pub fn transform_point(&self, point: Vec3) -> Vec3 {
         let r = *self * point.extend(1.0);
         if r.w != 0.0 {
@@ -270,14 +292,17 @@ impl Mat4 {
             r.xyz()
         }
     }
+    #[inline]
     pub fn transform_point2(&self, point: Vec2) -> Vec2 {
         self.transform_point(point.extend(0.0)).xy()
     }
     /// Transforms a direction (w = 0): rotation and scale, no movement.
+    #[inline]
     pub fn transform_direction(&self, direction: Vec3) -> Vec3 {
         (*self * direction.extend(0.0)).xyz()
     }
     /// Inverse matrix. A matrix that cannot be inverted gives the identity.
+    #[inline]
     pub fn inverse(&self) -> Mat4 {
         let m = &self.m;
         let mut inv = [0.0f32; 16];
@@ -323,6 +348,7 @@ impl Mat4 {
 
 impl Mul for Mat4 {
     type Output = Mat4;
+    #[inline]
     fn mul(self, other: Mat4) -> Mat4 {
         let mut result = Mat4 { m: [0.0; 16] };
         for column in 0..4 {
@@ -340,6 +366,7 @@ impl Mul for Mat4 {
 
 impl Mul<Vec4> for Mat4 {
     type Output = Vec4;
+    #[inline]
     fn mul(self, v: Vec4) -> Vec4 {
         let m = &self.m;
         Vec4::new(

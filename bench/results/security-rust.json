@@ -1,0 +1,106 @@
+{
+  "language": "rust",
+  "seconds": 60,
+  "targets": {
+    "data": {
+      "corpus_files": 52,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 3421398,
+        "error": ""
+      }
+    },
+    "song": {
+      "corpus_files": 27,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 2176111,
+        "error": ""
+      }
+    },
+    "notes": {
+      "corpus_files": 151,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 14184770,
+        "error": ""
+      }
+    },
+    "model": {
+      "corpus_files": 26,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 853788,
+        "error": ""
+      }
+    },
+    "sprite": {
+      "corpus_files": 27,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 2978035,
+        "error": ""
+      }
+    },
+    "gltf": {
+      "corpus_files": 27,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 274973,
+        "error": ""
+      }
+    },
+    "obj": {
+      "corpus_files": 26,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 208126,
+        "error": ""
+      }
+    },
+    "audio": {
+      "corpus_files": 54,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 616676,
+        "error": ""
+      }
+    },
+    "image": {
+      "corpus_files": 27,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 1235938,
+        "error": ""
+      }
+    },
+    "font": {
+      "corpus_files": 27,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 20694,
+        "error": ""
+      }
+    },
+    "text": {
+      "corpus_files": 51,
+      "corpus_failures": [],
+      "fuzz": {
+        "ok": true,
+        "runs": 38562,
+        "error": ""
+      }
+    }
+  },
+  "artifacts": "/tmp/bitmotor-fuzz-d3paoee1"
+}

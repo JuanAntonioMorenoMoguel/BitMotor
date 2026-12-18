@@ -154,6 +154,11 @@ pub fn get() -> Settings {
     with_current(|s| s.base().clone())
 }
 
+/// Settings::text_scale now, without copying the settings (text layout asks for it often).
+pub fn text_scale() -> f32 {
+    with_current(|s| s.base().text_scale)
+}
+
 /// Changes the standard settings (call apply to put them into effect).
 pub fn edit<R>(f: impl FnOnce(&mut Settings) -> R) -> R {
     with_current(|s| f(s.base_mut()))

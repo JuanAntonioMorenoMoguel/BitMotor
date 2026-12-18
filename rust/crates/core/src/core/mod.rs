@@ -24,4 +24,4 @@ pub use events::Subscription;
 pub use settings::Settings;
 pub use tasks::{shared, Sequence, Shared, Task, TaskList};
 #[cfg(feature = "render")]
-pub use game::{add_module, quit, run, Config, Game, Module};
+pub use game::{add_module, quit, run, run_with_renderer, set_source_dir, Config, Game, Module};
